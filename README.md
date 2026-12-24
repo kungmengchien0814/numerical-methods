@@ -1,0 +1,45 @@
+# 切格子：數值方法互動教材
+
+用中文學有限差分、有限體積、有限元素。同一個方形管用三種方法各解一次，在瀏覽器裡現場計算，再和理論值 f·Re = 56.91 對答案。
+
+- 15 課：1 課共通概念、差分 4 課、體積 4 課、元素 3 課、比較與應用 3 課。
+- 每課有觀念、互動實驗、手算（數字隨機）、觀念題、Python 程式、「說給別人聽」和延伸教材。
+- 練習頁會隔 1、2、4、7、15、30 天再問觀念題。進度只存在瀏覽器，可以匯出、匯入。
+
+網站：https://kungmengchien.uk/numerical-methods/
+
+## 打開
+
+純靜態網站，不用安裝或編譯。在自己的電腦上，直接點兩下 `index.html`，或在這個資料夾執行：
+
+```
+python -m http.server 8960
+```
+
+再開 http://localhost:8960 。標題字型從 Google Fonts 載入，沒有網路時會改用系統字型。
+
+## 檔案
+
+| 位置 | 內容 |
+|---|---|
+| `js/solvers.js` | 三種方法的計算核心 |
+| `js/labs.js` | 每一課的互動實驗 |
+| `js/lessons-*.js` | 課文、手算題、觀念題、名詞 |
+| `js/resources.js` | 教材清單 |
+| `js/ui.js`、`js/app.js` | 畫面零件；換頁、題目、進度 |
+| `python/` | 可以單獨執行的程式，只需要 numpy |
+| `vendor/katex/` | 數學式排版（KaTeX，MIT 授權） |
+
+改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
+
+## 測試
+
+需要 Node.js 22 以上；`test-browser.js` 另外需要 Chrome 或 Edge。
+
+```
+node tests/test-solvers.js      計算核心和理論解比對
+node tests/test-content.js      數學式、題目格式
+node tests/test-facts.js        課文裡的數字、手算題答案
+node tests/test-browser.js labs     操作每個實驗（另有 flow、pages-pc、pages-pad、pages-phone）
+node tools/bundle-python.js --check
+```
