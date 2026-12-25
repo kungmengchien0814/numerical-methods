@@ -62,6 +62,42 @@ const re = {
   g3: [null, c => { const m = /直徑 \$(\d+)\$ mm、長 \$([\d.]+)\$ m[\s\S]*流速 \$([\d.]+)\$/.exec(c.q), D = +m[1] / 1000, Le = +m[2], V = +m[3], Re = 1000 * V * D / .001; return .05 * Re * D < .2 * Le ? 64 / Re * Le / D * 1000 * V * V / 2 : NaN; }]
 };
 for (const id in re) re[id].forEach((h, i) => { if (!h) return; const g = LESSONS.find(l => l.id === id).calc[i]; for (let k = 0; k < 40; k++) { const c = g(), v = h(c); if (!(Math.abs(v - c.ans) <= 1e-6 * Math.max(1, Math.abs(c.ans)))) { bad.push(`${id} 手算 ${i}：獨立重算 ${v}，題庫 ${c.ans}，${c.q}`); break; } } ok++; });
+// 例題：每個數字都重算一次，而且課文真的這樣寫
+{
+  const text = id => { const e = LESSONS.find(l => l.id === id).ex; return (e.q + e.steps.map(x => x.join(' ')).join(' ')).replace(/<svg[\s\S]*?<\/svg>/g, ''); };
+  const says = (id, ...w) => w.forEach(v => t(`${id} 例題寫著 ${v}`, text(id).includes(v), true)), mean = N => S.solveDuct(S.ductFdm(N), 1e-13).mean(), F0 = +F.toFixed(2);
+  // 1：照課文印出來的位數往下算，也要得到課文的結果
+  for (const [N, w, f, e, more] of [[8, '0.033423', '59.84', '5.15', '高了 '], [16, '0.034703', '57.63', '1.27', '只高 ']]) { says('a1', mean(N).toFixed(6), w, '=' + f, more + e + ' %'); t(`a1 例題 ${N} 格`, (2 / w).toFixed(2) === f && ((f / F0 - 1) * 100).toFixed(2) === e, true); }
+  // 2
+  { const u = x => x ** 4, D = h => [(u(1 + h) - 1) / h, (u(1 + h) - u(1 - h)) / 2 / h, (u(1 + h) - 2 + u(1 - h)) / h / h], a = D(.1), b = D(.05), tr = (v, d) => String(+v.toFixed(d));
+    says('d1', tr(u(.9), 4), tr(u(1.1), 4), tr(a[0], 3), tr(a[1], 3), tr(a[2], 3), ...[[a, 3], [b, 3]].map(([q]) => `<td>${(q[0] - 4).toFixed(3)}</td>`), `<td>${tr(a[1] - 4, 4)}</td><td>${tr(b[1] - 4, 4)}</td>`, `<td>${tr(a[2] - 12, 4)}</td><td>${tr(b[2] - 12, 4)}</td>`); t('d1 例題 泰勒預測', .01 / 6 * 24, a[1] - 4, 1e-12); }
+  // 3
+  { const U = (f, a, b) => { const r = S.fdm1d(4, f, a, b); return Array.from(r.u || r); }; U(() => 16, 2, 6).forEach((v, i) => t(`d2 例題 u${i}`, v, [2, 4.5, 6, 6.5, 6][i], 1e-9)); U(() => 0, 2, 6).forEach((v, i) => t(`d2 例題 沒有發熱 u${i}`, v, 2 + i, 1e-9)); says('d2', 'u_3=6.5', '=6}', '=4.5}', '是 3、4、5'); }
+  // 4
+  { const go = r => { let u = [0, 0, 100, 0, 0]; const o = []; for (let k = 0; k < 2; k++) { u = u.map((v, i) => i % 4 ? v + r * (u[i - 1] - 2 * v + u[i + 1]) : v); o.push(u.join('、').replace(/-/g, '−')); } return o; }; says('d3', ...go(.25), go(1)[1]); t('d3 例題 步長上限', .01 ** 2 / 2e-5, 5, 1e-9); t('d3 例題 r', 1e-5 * 2.5 / .01 ** 2, .25, 1e-12); }
+  // 5：三種格點一遍一遍掃，停住的值和求解器一樣
+  { let a = 0, b = 0, c = 0; const q = 1 / 16, row = n => `<tr><td>${n}</td><td>${a.toFixed(4)}</td><td>${b.toFixed(4)}</td><td>${c.toFixed(4)}</td></tr>`; for (let k = 1; k < 80; k++) { a = (2 * b + q) / 4; b = (2 * a + c + q) / 4; c = (4 * b + q) / 4; if (k < 4) says('d4', row(k)); } says('d4', row('停住'), '=' + mean(4).toFixed(5), '=' + (2 / mean(4)).toFixed(2), (2 / mean(4)).toFixed(2) + ' 比理論', '高 ' + pc(fd(4)).toFixed(0) + ' %', (4 * b + q).toFixed(4)); t('d4 例題 平均', (4 * a + 4 * b + c) / 16, mean(4), 1e-10); t('d4 例題 照印出來的位數', (2 / .02881).toFixed(2) === '69.42', true); }
+  // 6：網站的棒子長 1、溫度 1 到 0，換算成 20 mm、100 度
+  { const r = S.rodFvm(2, 10, 40, 'harmonic'); t('v1 例題 T1', r.T[0] * 100, 60, 1e-9); t('v1 例題 T2', r.T[1] * 100, 10, 1e-9); t('v1 例題 通量', r.q[0] * 100 / .02, 80000, 1e-6); says('v1', 'T_2=10$ 度', 'T_1=60$ 度', '80 kW/m²'); }
+  // 7
+  { const D = .001 / .0001, G = 1000 * .04; t('v2 例題 中央', (D - G / 2) / (2 * D), -.5, 1e-12); t('v2 例題 迎風', D / (2 * D + G), .167, 4e-4); t('v2 例題 正確解', S.convDiffExact(.5, 8), .018, 5e-5); t('v2 例題 假的擴散', G * .0001 / 2, .002, 1e-12); says('v2', '-0.5$', '0.167', '0.018', '0.002'); }
+  // 8
+  { const v = S.ductFvm(3); S.solveDuct(v, 1e-14); const [a, b, c] = [13 / 360, 19 / 360, 29 / 360]; t('v3 例題 平均', v.mean(), (4 * a + 4 * b + c) / 9, 1e-10); t('v3 例題 角', 4 * a + 2 * (a - b), 1 / 9, 1e-12); t('v3 例題 邊', 2 * b + 2 * (b - a) + b - c, 1 / 9, 1e-12); t('v3 例題 中', 4 * (c - b), 1 / 9, 1e-12); t('v3 例題 總帳', 16 * a + 8 * b, 1, 1e-12); says('v3', '=' + v.mean().toFixed(5), '=' + fv(3).toFixed(2), fv(3).toFixed(2) + ' 比理論', '低了 ' + (-pc(fv(3))).toFixed(0) + ' %'); }
+  // 9：修正後兩個面都是 1
+  t('v4 例題', .9 + .5 * .2 === 1 && Math.abs(.8 + .5 * (.6 - .2) - 1) < 1e-12, true); says('v4', "p'_B=0.2", "p'_A=0.6", '0.18', '0.06');
+  // 10
+  { const r = S.fem1d([0, .25, .5, 1], () => 8); t('e1 例題 u1', r.u[1], .75, 1e-12); t('e1 例題 u2', r.u[2], 1, 1e-12); t('e1 例題 F1', r.load[1], 2, 1e-12); t('e1 例題 F2', r.load[2], 3, 1e-12); }
+  // 11
+  { const g = [1 / .5, 2 / .5, 2 / 1], q = 100 / g.reduce((s, v) => s + 1 / v, 0); t('e2 例題 通量', q, 80, 1e-9); t('e2 例題 T2', 100 - q / g[0], 60, 1e-9); t('e2 例題 T3', q / g[2], 40, 1e-9); says('e2', 'T_3=40$ 度', 'T_2=60$ 度'); }
+  // 12
+  { const P = [[0, 0], [4, 0], [0, 2]], b = [0, 1, 2].map(i => P[(i + 1) % 3][1] - P[(i + 2) % 3][1]), c = [0, 1, 2].map(i => P[(i + 2) % 3][0] - P[(i + 1) % 3][0]), K = b.map((_, i) => b.map((_, j) => (b[i] * b[j] + c[i] * c[j]) / 16)); says('e3', K.map(r => r.map(v => v + 0 || 0).join('&')).join('\\\\')); t('e3 例題 內插', .25 * 2 + .25 * 6 + .5 * 4, 4, 1e-12); [0, 1, 2].forEach(i => says('e3', `<tr><td>${i + 1}</td><td>${String(b[i]).replace('-', '−')}</td><td>${String(c[i]).replace('-', '−')}</td></tr>`)); }
+  // 13
+  { const E = N => [pc(fd(N)), -pc(fv(N)), (S.femPoisson(S.ringMesh(S.roundedSquare(0), N / 2, 8)).fRe / F - 1) * 100].map(v => v.toFixed(2)), a = E(8), b = E(16); says('g1', `ln(${a[0]}/${b[0]})`, '從 ' + b[0] + ' %', a.map(v => `<td>${v} %</td>`).join(''), b.map(v => `<td>${v} %</td>`).join(''), ...a.map((v, i) => Math.log2(v / b[i]).toFixed(2)), pc(fd(57)).toFixed(3) + ' %'); t('g1 例題 格數', 16 * Math.sqrt(b[0] / .1), 57, .1); t('g1 例題 三維', 3.56 ** 3, 45, .5); t('g1 例題 未知數', 56 ** 2 / 15 ** 2, 14, .1); }
+  // 14
+  { const r = S.gci(1, 2, 4, 101, 104, 116); t('g2 例題 p', r.p, 2, 1e-9); t('g2 例題 外插', r.ext, 100, 1e-9); const G = 1.25 / 3 * 3 / 101; t('g2 例題 GCI', G * 100, 1.24, .005); t('g2 例題 Pa', G * 101, 1.25, 1e-9); t('g2 例題 格距比', Math.cbrt(800 / 100) - Math.cbrt(100 / 12.5), 0, 1e-12); }
+  // 15：1.5 % 來自入口段，多掉的大約是 1.25 個動壓
+  t('g3 例題 Re', 1000 * .1 * .002 / .001, 200, 1e-9); t('g3 例題 入口段', .05 * 200 * 2, 20, 1e-9); t('g3 例題 壓降', 64 / 200 * .5 / .002 * 1000 * .1 ** 2 / 2, 400, 1e-9); t('g3 例題 入口多掉的', 400 + 1.25 * 1000 * .1 ** 2 / 2, 406, .5);
+}
 // 延伸欄的代號都找得到教材；每份教材都有被用到或列在教材頁
 for (const l of LESSONS) for (const [k] of l.read) t(`${l.id} 延伸 ${k}`, !!RES[k], true);
 console.log(`${ok} 項通過`); if (bad.length) { console.log('有問題：\n' + bad.join('\n')); process.exit(1); }

@@ -174,6 +174,13 @@ table.t th:first-child, table.t td:first-child { white-space: nowrap; }
 table.t.wrap1 td:first-child { white-space: normal; }
 .scroll { overflow-x: auto; }
 
+/* 例題：一步一步算 */
+.steps h3 { margin-top: 1.5em; }
+.steps h3 b { color: var(--m); margin-right: .55em; }
+.steps .note .scroll { margin-top: -.3em; }
+.steps .note table { margin-bottom: .2em; }
+.steps td, .steps th { padding-right: 10px; }
+
 /* 觀念段落的示意圖（js/figures.js） */
 .fig { margin: 6px 0 1.5em; max-width: 400px; }
 .fig svg { display: block; width: 100%; height: auto; overflow: visible; }

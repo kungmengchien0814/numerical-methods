@@ -258,8 +258,9 @@
       if (k < .85) { e.classList.add('fold'); k = e.clientWidth / e.scrollWidth; }
       if (k < 1) e.style.fontSize = Math.max(80, k * 98) + '%';
     }
-    for (const e of root.querySelectorAll('.q .katex')) { // 題目和解法裡的
-      const box = e.closest('p, .fb'), nb = e.closest('.nb'), W = box ? box.clientWidth : 0;
+    for (const e of root.querySelectorAll('.q .katex, .steps .katex')) { // 題目、解法和例題裡的
+      if (e.closest('.eq')) continue;
+      const box = e.closest('p, li, td, figcaption, .fb'), nb = e.closest('.nb'), W = box ? box.clientWidth : 0;
       if (!W) continue;
       e.style.fontSize = '';
       if (nb) { nb.classList.remove('fold'); if (nb.offsetWidth > W) nb.classList.add('fold'); }
@@ -271,6 +272,7 @@
   // ---------- 數學式：$…$ 行內、$$…$$ 獨立一行 ----------
   UI.math = function (s) {
     const r = (t, d) => window.katex.renderToString(t, { displayMode: d, throwOnError: false, strict: false });
+    s = s.replace(/(\d) (?=(%|度|秒|mm|m\/s|m²|Pa|kW|W\/|kg\/|m[，。、；：])(?![a-z]))/g, '$1\u00a0'); // 數字和單位不要拆到兩行
     return s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => `<div class="eq">${r(t, true)}</div>`).replace(/\$([^$\n]+?)\$([，。、；：）」？！,.;:)?!]*)/g, (_, t, p) => t.length + p.length < 34 ? `<span class="nb">${r(t, false)}${p}</span>` : r(t, false) + p); // 標點不要掉到下一行開頭
   };
 })();

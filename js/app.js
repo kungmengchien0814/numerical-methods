@@ -164,6 +164,7 @@
       const p = parts(l), ok = isDone(l), nx = L[n];
       fin.replaceChildren(ok ? el('div', { class: 'finish' }, el('p', {}, el('b', {}, `第 ${n} 課完成了。`), '觀念題會排進複習，隔幾天再問你一次。'), el('div', { class: 'btns' }, nx ? el('a', { class: 'btn', href: '#/l/' + nx.id }, `到第 ${n + 1} 課`) : el('a', { class: 'btn', href: '#/practice' }, '去練習頁'))) : el('p', { class: 'small' }, `這一課還差：手算 ${l.calc.length - p.c} 題、觀念題 ${l.quiz.length - p.q} 題。`));
     };
+    if (l.ex) part('ex', '例題', el('p', { class: 'small' }, '先看一題怎麼算，再換你算下面的。'), el('div', { class: 'prose steps', html: math(`<div class="note">${l.ex.q[0] === '<' ? l.ex.q : `<p>${l.ex.q}</p>`}</div>` + l.ex.steps.map(([t, s], i) => `<h3><b>${i + 1}</b>${t}</h3>${s}`).join('')) }));
     part('calc', '手算', el('p', { class: 'small' }, '拿紙筆算。每次的數字都不一樣，可以一直換。'), l.calc.map((_, i) => calcCard(l, i, { change: upd })));
     part('quiz', '觀念題', l.quiz.map((_, i) => quizCard(l, i, { change: upd })), fin);
     if (l.py) {
