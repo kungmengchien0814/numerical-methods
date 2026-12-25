@@ -32,6 +32,8 @@ python -m http.server 8960
 
 改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散；四個選項的長度要接近，不然會猜得到（`test-content.js` 會檢查）。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
 
+改過 `css/` 或 `js/` 之後，把 `index.html` 裡的 `?v=` 都換成新的日期，看過網站的人才不會拿到新舊混在一起的檔案。
+
 ## 測試
 
 需要 Node.js 22 以上；`test-browser.js` 另外需要 Chrome 或 Edge。
