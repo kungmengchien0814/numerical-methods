@@ -2,7 +2,7 @@
 'use strict';
 const path = require('path'), S = require('../js/solvers.js'), root = path.join(__dirname, '..');
 global.window = global;
-for (const n of ['lessons-fdm', 'lessons-fvm', 'lessons-fem', 'lessons-gen', 'resources']) require(path.join(root, 'js', n + '.js'));
+for (const n of ['figures', 'lessons-fdm', 'lessons-fvm', 'lessons-fem', 'lessons-gen', 'resources']) require(path.join(root, 'js', n + '.js'));
 let ok = 0; const bad = [];
 const t = (name, got, want, tol) => { const good = typeof want === 'boolean' ? got === want : Math.abs(got - want) <= tol; if (good) ok++; else bad.push(`${name}：算出 ${got}，課文 ${want}`); };
 const F = S.DUCT_FRE, fd = N => 2 / S.solveDuct(S.ductFdm(N), 1e-12).mean(), fv = N => 2 / S.solveDuct(S.ductFvm(N), 1e-12).mean();

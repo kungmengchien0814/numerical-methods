@@ -1,4 +1,4 @@
-# 方形管流：∇²w = -1，管壁 w = 0。用 SOR 疊代，再換成阻力係數 f·Re
+# 方形管流：∇²w = -1，管壁 w = 0。用 SOR 疊代，再換成摩擦係數乘雷諾數 f·Re
 import numpy as np
 
 def duct(N, omega=None, tol=1e-9):

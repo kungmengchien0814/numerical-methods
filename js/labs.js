@@ -25,7 +25,7 @@
     function paint() {
       UI.drawNodes(cv[0], st[0]); UI.drawCells(cv[1], st[1]); UI.drawTri(cv[2], fem.mesh, fem.w);
       const f = [2 / st[0].mean(), 2 / st[1].mean(), fem.fRe];
-      f.forEach((v, i) => { nums[i].textContent = v > 999 ? '計算中' : num(v, 2); sub[i].textContent = v > 999 ? '' : '差 ' + signed(err(v)); cv[i].setAttribute('aria-label', names[i][1] + '，阻力係數 ' + num(v, 2)); });
+      f.forEach((v, i) => { nums[i].textContent = v > 999 ? '計算中' : num(v, 2); sub[i].textContent = v > 999 ? '' : '差 ' + signed(err(v)); cv[i].setAttribute('aria-label', names[i][1] + '，f·Re ' + num(v, 2)); });
       if (opt.onResult) opt.onResult(N, f, [(N - 1) ** 2, N * N, fem.unknowns]);
     }
     function build(animate) {
@@ -38,7 +38,7 @@
       else { st.forEach(s => S.solveDuct(s, 1e-11)); paint(); }
     }
     const sl = slider('每邊切幾格', { min: 4, max: 32, step: 2, value: N, on: v => { N = v; build(false); } });
-    host.append(row, sl);
+    host.append(row, UI.scale(), sl);
     build(opt.animate);
     return { redraw: paint, stop: lp.stop };
   };
@@ -56,7 +56,7 @@
     });
     function plot() {
       const k = [...hist.keys()].sort((a, b) => a - b);
-      ch.set({ x: { label: '每邊格數', min: 2, max: 34 }, y: { label: '阻力係數 f·Re', min: 44, max: 72 }, refs: [{ y: FRE, label: '理論 56.91' }], series: ['差分', '體積', '元素'].map((n, i) => ({ name: n, color: ['fdm', 'fvm', 'fem'][i], x: k, y: k.map(q => hist.get(q)[i]), dots: true })) });
+      ch.set({ x: { label: '每邊格數', min: 2, max: 34 }, y: { label: 'f·Re', min: 44, max: 72 }, refs: [{ y: FRE, label: '理論 56.91' }], series: ['差分', '體積', '元素'].map((n, i) => ({ name: n, color: ['fdm', 'fvm', 'fem'][i], x: k, y: k.map(q => hist.get(q)[i]), dots: true })) });
     }
     host.append(out, ch);
     r0 = true;
@@ -159,7 +159,7 @@
       msg.textContent = !st.iters ? '按「開始疊代」，看流速從牆邊的 0 慢慢長出來。' : hist[hist.length - 1] < 1e-8 ? `殘差已經很小，但 f·Re 停在 ${num(f, 2)}，不是理論的 56.91。剩下的差距是格子太粗造成的，再疊代也不會變好。` : '還在改：現在停下來，讀到的數字會混進疊代誤差。';
     }
     const so = slider('鬆弛係數 ω（1 = Gauss–Seidel）', { min: 1, max: 1.95, step: .01, value: om, fmt: v => v.toFixed(2), on: v => { om = v; reset(); } });
-    host.append(el('div', { class: 'controls' }, slider('每邊切幾格', { min: 4, max: 40, step: 2, value: N, on: v => { N = v; reset(); } }), so, el('div', { class: 'btns' }, run, btn('用最佳 ω', () => { om = +S.omegaOpt(N).toFixed(2); so.set(om); reset(); lp.start(); }, true), btn('重來', reset, true))), out, el('div', { class: 'lab-grid a-wide' }, ch, cv), msg);
+    host.append(el('div', { class: 'controls' }, slider('每邊切幾格', { min: 4, max: 40, step: 2, value: N, on: v => { N = v; reset(); } }), so, el('div', { class: 'btns' }, run, btn('用最佳 ω', () => { om = +S.omegaOpt(N).toFixed(2); so.set(om); reset(); lp.start(); }, true), btn('重來', reset, true))), out, el('div', { class: 'lab-grid a-wide' }, ch, el('div', {}, cv, UI.scale())), msg);
     reset();
     return { redraw: draw, stop: lp.stop };
   };
@@ -222,7 +222,7 @@
       msg.textContent = !st.iters ? '還沒疊代，流速都是 0，牆面沒有剪力，帳完全不平。' : Math.abs(t - 1) < 1e-6 ? '收斂了：每一格的帳都平，所以整個截面的牆面剪力剛好等於壓力推力。格子再粗也一樣。' : `牆面剪力只有推力的 ${num(t * 100, 1)} %，帳還沒平，疊代還不能停。`;
     }
     cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - geo.p) / geo.s), j = N - 1 - Math.floor((e.clientY - r.top - geo.p) / geo.s); if (i >= 0 && j >= 0 && i < N && j < N) { pick = [i, j]; draw(); } });
-    host.append(el('div', { class: 'controls' }, slider('每邊切幾格', { min: 2, max: 24, value: N, on: v => { N = v; reset(); } }), el('div', { class: 'btns' }, run, btn('直接解到收斂', () => { lp.stop(); S.solveDuct(st, 1e-13); draw(); }, true), btn('重來', reset, true))), out, el('div', { class: 'lab-grid' }, cv, bud), msg);
+    host.append(el('div', { class: 'controls' }, slider('每邊切幾格', { min: 2, max: 24, value: N, on: v => { N = v; reset(); } }), el('div', { class: 'btns' }, run, btn('直接解到收斂', () => { lp.stop(); S.solveDuct(st, 1e-13); draw(); }, true), btn('重來', reset, true))), out, el('div', { class: 'lab-grid' }, el('div', {}, cv, UI.scale()), bud), msg);
     reset();
     return { redraw: draw, stop: lp.stop };
   };
@@ -249,7 +249,7 @@
       msg.className = 'say' + (s.diverged ? ' bad' : '');
       msg.textContent = s.diverged ? `第 ${s.iters} 次疊代就發散了。每次改太多，速度和壓力互相追過頭。把兩個鬆弛係數調小，按「開始疊代」再試。` : !s.iters ? '左邊以均勻流速進來，右邊流出。按「開始疊代」，看速度分布怎麼從方的變成拋物線。' : s.massRes + s.momRes <= 1e-5 ? '收斂了。壓力在入口段掉得比較快，下游的斜率和虛線平行：這就是完全發展。' : '每一輪都做三件事：猜壓力解動量、檢查每格質量帳、用壓力修正把帳補平。';
     }
-    host.append(el('div', { class: 'controls' }, slider('Re（用板距算）', { min: 5, max: 100, step: 5, value: Re, on: v => { Re = v; reset(); } }), slider('速度鬆弛係數 αu', { min: .1, max: 1, step: .05, value: au, fmt: v => v.toFixed(2), on: v => { au = v; reset(); } }), slider('壓力鬆弛係數 αp', { min: .1, max: 1, step: .05, value: ap, fmt: v => v.toFixed(2), on: v => { ap = v; reset(); } }), el('div', { class: 'btns' }, run, btn('重來', reset, true))), out, cv, el('div', { class: 'lab-grid', style: 'margin-top:18px' }, c1, c2), msg);
+    host.append(el('div', { class: 'controls' }, slider('Re（用板距算）', { min: 5, max: 100, step: 5, value: Re, on: v => { Re = v; reset(); } }), slider('速度鬆弛係數 αu', { min: .1, max: 1, step: .05, value: au, fmt: v => v.toFixed(2), on: v => { au = v; reset(); } }), slider('壓力鬆弛係數 αp', { min: .1, max: 1, step: .05, value: ap, fmt: v => v.toFixed(2), on: v => { ap = v; reset(); } }), el('div', { class: 'btns' }, run, btn('重來', reset, true))), out, cv, UI.scale(), el('div', { class: 'lab-grid', style: 'margin-top:18px' }, c1, c2), msg);
     reset();
     return { redraw: draw, stop: lp.stop };
   };
@@ -337,7 +337,7 @@
   };
   Labs.e3 = function (host) {
     let k = 'square', n = 5, r = .15, mesh, res, sweep = null;
-    const cv = el('canvas', { class: 'field', role: 'img', 'aria-label': '截面切成三角形後的流速' }), ch = chart('圓角越大，阻力係數從方管走到圓管', 300), out = reads([['f', 'f·Re'], ['t', '理論值'], ['e', '差多少'], ['n', '三角形／未知數']]), msg = el('p', { class: 'say', 'aria-live': 'polite' });
+    const cv = el('canvas', { class: 'field', role: 'img', 'aria-label': '截面切成三角形後的流速' }), ch = chart('圓角越大，f·Re 從方管走到圓管', 300), out = reads([['f', 'f·Re'], ['t', '理論值'], ['e', '差多少'], ['n', '三角形／未知數']]), msg = el('p', { class: 'say', 'aria-live': 'polite' });
     const sr = slider('圓角半徑（邊長的幾倍）', { min: 0, max: .5, step: .01, value: r, fmt: v => v.toFixed(2), on: v => { r = v; k = 'round'; sg.set(k); go(); } });
     const sg = seg('截面形狀', Object.entries(SHAPES).map(([a, b]) => [a, b.t]), k, v => { k = v; go(); });
     function go() { mesh = S.ringMesh(SHAPES[k].mk(r), n, SHAPES[k].m); res = S.femPoisson(mesh); draw(); }
@@ -349,7 +349,7 @@
       ch.set({ x: { label: '圓角半徑／邊長', short: 'r =', min: 0, max: .5 }, y: { label: 'f·Re', min: 56, max: 65 }, refs: [{ y: 64, label: '圓管 64', left: true }, { y: FRE, label: '方管 56.91' }], series: [{ name: '元素法（14 圈）', color: 'fem', x: sweep.R, y: sweep.F, dots: true }].concat(k === 'round' ? [{ name: '現在', color: 'ink', line: false, dots: true, r: 6, x: [r], y: [res.fRe] }] : []) });
       msg.textContent = k === 'round' && !th ? '這個形狀查不到現成公式，只能用算的。能信它，是因為半徑 0 和 0.5 兩端都對得上已知答案。' : `三角形跟著邊界走，換形狀不用改程式。現在差 ${th ? pct(Math.abs((res.fRe / th - 1) * 100)) : '—'}，切細會更小。`;
     }
-    host.append(el('div', { class: 'controls' }, sg, slider('從中心切幾圈', { min: 2, max: 20, value: n, on: v => { n = v; go(); } }), sr), out, el('div', { class: 'lab-grid' }, cv, ch), msg);
+    host.append(el('div', { class: 'controls' }, sg, slider('從中心切幾圈', { min: 2, max: 20, value: n, on: v => { n = v; go(); } }), sr), out, el('div', { class: 'lab-grid' }, el('div', {}, cv, UI.scale()), ch), msg);
     go();
     return { redraw: draw };
   };

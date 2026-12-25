@@ -189,6 +189,9 @@
   };
 
   // ---------- 截面圖（canvas） ----------
+  // 流速圖的顏色說明；黑板模式的色階會反過來，所以用同一組變數畫
+  UI.scale = () => el('div', { class: 'scale', role: 'img', 'aria-label': '顏色說明：左端流得慢，右端流得快' }, el('span', {}, '慢'), el('i'), el('span', {}, '快'));
+
   let ramp = null;
   UI.resetRamp = () => { ramp = null; };
   function colors() {

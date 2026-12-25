@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 global.window = global;
 const katex = require(path.join(root, 'vendor/katex/katex.min.js'));
+require(path.join(root, 'js/figures.js'));
 fs.readdirSync(path.join(root, 'js')).filter(n => /^lessons-/.test(n)).sort((a, b) => ['fdm', 'fvm', 'fem', 'gen'].findIndex(k => a.includes(k)) - ['fdm', 'fvm', 'fem', 'gen'].findIndex(k => b.includes(k))).forEach(n => require(path.join(root, 'js', n)));
 const bad = []; let nMath = 0, nCalc = 0, nQuiz = 0;
 function math(where, html) {
@@ -19,6 +20,8 @@ for (const l of LESSONS) {
 }
 // 正確選項如果常常是最長的，不讀題也猜得到
 { const Q = LESSONS.flatMap(l => l.quiz), n = Q.filter(q => q.a[0].length > Math.max(...q.a.slice(1).map(s => s.length))).length; if (n > Q.length * .3) bad.push(`有 ${n}／${Q.length} 題的正確選項單獨最長，太容易猜`); }
+// 每張示意圖都有放進課文
+for (const k in FIG) if (!LESSONS.some(l => l.body.includes(FIG[k]))) bad.push('示意圖 ' + k + ' 沒有用到');
 console.log(`${LESSONS.length} 課，數學式 ${nMath} 次，手算 ${nCalc} 次，觀念題 ${nQuiz} 題`);
 console.log(bad.length ? '有問題：\n' + [...new Set(bad)].join('\n') : '全部通過');
 process.exit(bad.length ? 1 : 0);

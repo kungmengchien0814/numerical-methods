@@ -25,12 +25,13 @@ python -m http.server 8960
 | `js/solvers.js` | 三種方法的計算核心 |
 | `js/labs.js` | 每一課的互動實驗 |
 | `js/lessons-*.js` | 課文、手算題、觀念題、名詞 |
+| `js/figures.js` | 觀念段落的示意圖 |
 | `js/resources.js` | 教材清單 |
 | `js/ui.js`、`js/app.js` | 畫面零件；換頁、題目、進度 |
 | `python/` | 可以單獨執行的程式，只需要 numpy |
 | `vendor/katex/` | 數學式排版（KaTeX，MIT 授權） |
 
-改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散；四個選項的長度要接近，不然會猜得到（`test-content.js` 會檢查）。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
+改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散；四個選項的長度要接近，不然會猜得到（`test-content.js` 會檢查）。「試試看」每一題的第三項是一鍵設定：`{ 按鈕文字: [[控制項標籤, 值], '要按的按鈕'] }`，標籤要和 `labs.js` 裡的一樣（`test-browser.js labs` 會檢查）。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
 
 改過 `css/` 或 `js/` 之後，把 `index.html` 裡的 `?v=` 都換成新的日期，看過網站的人才不會拿到新舊混在一起的檔案。
 

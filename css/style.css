@@ -111,7 +111,7 @@ nav.main a[aria-current="page"] { font-weight: 700; box-shadow: inset 0 -3px 0 v
 .key.fdm { background: var(--fdm); border-radius: 50%; }
 .key.fvm { background: var(--fvm); }
 .key.fem { background: var(--fem); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.trio-row + .ctl { margin: 14px 0; }
+.trio .scale + .ctl, .lab > .scale + .ctl { margin: 14px 0; }
 
 /* 課程地圖：點、格、三角形就是三種方法放未知數的方式 */
 .map { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 30px 32px 34px; margin-bottom: 56px; }
@@ -169,6 +169,17 @@ table.t th:first-child, table.t td:first-child { white-space: nowrap; }
 table.t.wrap1 td:first-child { white-space: normal; }
 .scroll { overflow-x: auto; }
 
+/* 觀念段落的示意圖（js/figures.js） */
+.fig { margin: 6px 0 1.5em; max-width: 400px; }
+.fig svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fig text { fill: var(--ink); font: 14px "Noto Sans TC", sans-serif; }
+.fig .s { fill: var(--ink-2); font-size: 13.5px; }
+.fig .c { font-size: 16px; font-weight: 700; }
+.fig .m { font: italic 18px KaTeX_Math, "Times New Roman", serif; }
+.fig .sub { font-size: 12.5px; }
+.fig .n { font-family: KaTeX_Main, "Times New Roman", serif; font-style: normal; }
+.fig figcaption { font-size: .9rem; color: var(--ink-2); line-height: 1.65; margin-top: 8px; }
+
 /* 互動實驗 */
 .lab { background: var(--sheet-2); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 24px 20px; margin: 22px 0 26px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 28px; align-items: start; }
@@ -199,6 +210,12 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 28px; margi
 .try { margin: 0 0 1.2em; padding-left: 1.4em; }
 .try li { margin-bottom: .55em; }
 .try .ans { color: var(--ink-2); }
+.try { max-width: 44em; }
+.try .btns { margin: 6px 0 4px; gap: 8px; }
+.try .btn { padding: 5px 14px; font-size: .92rem; }
+#s-lab > h3 { margin-top: .4em; }
+.scale { display: flex; align-items: center; gap: 8px; margin: 9px 0 0; font-size: .86rem; line-height: 1.4; color: var(--ink-2); }
+.scale i { flex: 0 1 150px; height: 10px; border: 1px solid var(--rule); border-radius: 3px; background: linear-gradient(90deg, var(--f0), var(--f1), var(--f2), var(--f3), var(--f4), var(--f5), var(--f6)); }
 
 /* 圖 */
 .chart { position: relative; margin: 0; }

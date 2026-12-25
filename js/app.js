@@ -128,11 +128,21 @@
         el('div', { class: 'cols' }, ['fdm', 'fvm', 'fem'].map(col)),
         el('div', { class: 'unit-line' }, el('h3', {}, '放在一起'), el('div', { class: 'row-unit' }, both.slice(1).map(row))))));
     const lab = window.Labs.trio(trio, { animate: true });
-    trio.append(el('p', { class: 'small', style: 'margin:10px 0 0' }, '水在方形管裡流，算出來的阻力係數。理論值是 56.91，格子越細越靠近。'));
+    trio.append(el('p', { class: 'small', style: 'margin:10px 0 0' }, '水在方形管裡流，算出來的 f·Re（摩擦係數 × 雷諾數）。理論值是 56.91，格子越細越靠近。'));
     return lab;
   }
 
   // ---------- 課程頁 ----------
+  // 「試試看」的按鈕：照標籤找到實驗裡的拉桿、選項、欄位或按鈕，替讀者操作一次
+  function setup(lab, steps) {
+    for (const s of steps) {
+      const [name, v] = [].concat(s), c = v === undefined ? [...lab.querySelectorAll('button')].find(b => b.textContent === name) : [...lab.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === name);
+      if (v === undefined) c.click();
+      else if (c.tagName === 'INPUT') { c.value = v; c.dispatchEvent(new Event('input')); }
+      else { const i = [...c.querySelectorAll('input')].find(x => x.value === String(v)); i.checked = true; i.dispatchEvent(new Event('change')); }
+    }
+    lab.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   function lesson(l) {
     const n = no(l), sec = [], main = el('div', { class: 'lesson-main' });
     const part = (id, t, ...kids) => { sec.push([id, t]); const s = el('section', { class: 'part', id: 's-' + id }, el('h2', {}, t), ...kids); main.append(s); return s; };
@@ -142,8 +152,8 @@
     let lab = null, host = null;
     if (l.lab) {
       host = el('div', { class: 'lab' });
-      const s = part('lab', l.labTitle, host);
-      s.append(el('h3', {}, '試試看'), el('ol', { class: 'try' }, l.tries.map(([q, a]) => el('li', {}, q, el('details', { class: 'ans' }, el('summary', {}, '看說明'), el('p', {}, a))))));
+      const go = o => el('div', { class: 'btns' }, Object.entries(o).map(([t, steps]) => el('button', { type: 'button', class: 'btn quiet', onclick: () => setup(host, steps) }, t)));
+      const s = part('lab', l.labTitle, el('h3', {}, '試試看'), el('ol', { class: 'try' }, l.tries.map(([q, a, set]) => el('li', {}, q, set ? go(set) : null, el('details', { class: 'ans' }, el('summary', {}, '看說明'), el('p', {}, a))))), host);
       s.style.maxWidth = 'none';
     }
     const fin = el('div', { class: 'finish-slot' });
