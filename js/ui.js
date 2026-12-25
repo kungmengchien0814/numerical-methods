@@ -247,6 +247,24 @@
     g.closePath(); g.strokeStyle = c.ink; g.lineWidth = 2; g.stroke();
   };
 
+  // 手機上放不下的式子：寬很多就在等號或加號後面換行，只寬一點就縮小字
+  UI.fit = function (root) {
+    for (const e of root.querySelectorAll('.eq')) {
+      e.classList.remove('fold'); e.style.fontSize = '';
+      let k = e.clientWidth / e.scrollWidth;
+      if (k < .85) { e.classList.add('fold'); k = e.clientWidth / e.scrollWidth; }
+      if (k < 1) e.style.fontSize = Math.max(80, k * 98) + '%';
+    }
+    for (const e of root.querySelectorAll('.q .katex')) { // 題目和解法裡的
+      const box = e.closest('p, .fb'), nb = e.closest('.nb'), W = box ? box.clientWidth : 0;
+      if (!W) continue;
+      e.style.fontSize = '';
+      if (nb) { nb.classList.remove('fold'); if (nb.offsetWidth > W) nb.classList.add('fold'); }
+      const w = Math.max(...[...e.querySelectorAll('.katex-base')].map(b => b.offsetWidth));
+      if (w > W) e.style.fontSize = 110 * W / w + '%'; // 平常是 112 %
+    }
+  };
+
   // ---------- 數學式：$…$ 行內、$$…$$ 獨立一行 ----------
   UI.math = function (s) {
     const r = (t, d) => window.katex.renderToString(t, { displayMode: d, throwOnError: false, strict: false });

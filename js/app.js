@@ -32,6 +32,8 @@
   const parts = l => ({ q: l.quiz.filter((_, i) => (db.q[l.id + '-q' + i] || {}).ok).length, c: l.calc.filter((_, i) => db.c[l.id + '-c' + i]).length });
   const isDone = l => { const p = parts(l); return p.q === l.quiz.length && p.c === l.calc.length; };
   const nextLesson = () => L.find(l => !isDone(l)) || null;
+  // 「繼續」先回上次看的課；那一課做完了，就接後面第一個還沒做完的
+  const resume = () => { const l = byId(db.last); return (l && L.slice(no(l) - 1).find(x => !isDone(x))) || nextLesson(); };
   const due = () => Object.keys(db.q).filter(k => db.q[k].d <= today());
   const quizOf = k => { const [id, q] = k.split('-q'); return { l: byId(id), i: +q, q: byId(id).quiz[+q] }; };
 
@@ -53,7 +55,7 @@
       const inp = el('input', { type: 'text', inputmode: 'text', autocomplete: 'off', 'aria-label': '你的答案' }), fb = el('div', { class: 'fb', 'aria-live': 'polite' });
       const go = el('button', { type: 'submit', class: 'btn' }, '對答案'), look = el('button', { type: 'button', class: 'btn quiet', onclick: () => { shown = true; reveal('<b>解法</b>　' + math(c.sol) + '<br>看過解法這題不算，換一組數字再試。'); } }, '看解法');
       const again = el('button', { type: 'button', class: 'btn quiet', onclick: () => { deal(); box.querySelector('input').focus({ preventScroll: true }); } }, '換一組數字');
-      function reveal(html) { fb.innerHTML = html; go.disabled = look.disabled = inp.disabled = true; row.append(again); }
+      function reveal(html) { fb.innerHTML = html; go.disabled = look.disabled = inp.disabled = true; row.append(again); UI.fit(box.parentNode); }
       const row = el('div', { class: 'num-in' }, inp, c.unit ? el('span', {}, c.unit) : null, go, look);
       const form = el('form', { onsubmit: e => {
         e.preventDefault(); if (shown) return;
@@ -67,6 +69,7 @@
         }
       } }, row);
       box.replaceChildren(el('p', { html: (o.tag ? `<span class="small">第 ${no(l)} 課　</span>` : '') + math(c.q) }), form, fb);
+      if (box.isConnected) UI.fit(box.parentNode);
     }
     deal();
     return box;
@@ -109,7 +112,7 @@
     return `<svg aria-hidden="true" class="mk">${g}</svg>`;
   }
   function home() {
-    const nx = nextLesson(), done = L.filter(isDone).length, d = due().length, started = done > 0 || Object.keys(db.q).length || Object.keys(db.c).length;
+    const nx = resume(), done = L.filter(isDone).length, d = due().length, started = done > 0 || db.last || Object.keys(db.q).length || Object.keys(db.c).length;
     const trio = el('div', { class: 'trio' }), cur = nx && nx.id;
     const cta = el('div', { class: 'cta' }, nx ? el('a', { class: 'btn', href: '#/l/' + nx.id }, started ? `繼續第 ${no(nx)} 課` : '從第 1 課開始') : el('a', { class: 'btn', href: '#/practice' }, '15 課都完成了，去練習'), d ? el('a', { class: 'btn quiet', href: '#/practice' }, `今天要複習 ${d} 題`) : el('a', { class: 'btn quiet', href: '#/resources' }, '看教材清單'));
     const row = l => el('a', { href: '#/l/' + l.id, class: 'both' + (isDone(l) ? ' done' : '') }, el('span', { class: 't' }, `${no(l)}　${l.short}`), el('span', { class: 's' }, isDone(l) ? '已完成' : l.sub));
@@ -160,7 +163,7 @@
     main.append(el('nav', { class: 'pager', 'aria-label': '上一課與下一課' }, n > 1 ? el('a', { href: '#/l/' + L[n - 2].id }, `上一課：${L[n - 2].short}`) : el('a', { href: '#/' }, '回課程地圖'), L[n] ? el('a', { href: '#/l/' + L[n].id }, `下一課：${L[n].short}`) : el('a', { href: '#/' }, '回課程地圖')));
     const side = el('nav', { class: 'side', 'aria-label': '這一課的段落' }, el('ul', {}, sec.map(([id, t]) => el('li', {}, el('a', { href: `#/l/${l.id}/${id}` }, id === 'lab' ? '實驗' : t)))));
     app.replaceChildren(el('div', { class: 'wrap' }, el('article', { class: 'lesson ' + l.unit }, side, main)));
-    upd();
+    upd(); UI.fit(app);
     if (host) lab = window.Labs[l.lab](host);
     return lab;
   }
@@ -176,7 +179,7 @@
       const k = queue.shift();
       if (k) { const { l, i } = quizOf(k); rev.replaceChildren(el('p', { class: 'small' }, `第 ${no(l)} 課。${free ? '隨機抽題' : `還有 ${queue.length + 1} 題`}`), quizCard(l, i, { next: () => { if (free && !queue.length) queue = [any()]; next(); }, nextText: queue.length || free ? '下一題' : '看結果', change: stat })); return; }
       const seen = Object.values(db.q), soon = seen.length ? Math.min(...seen.map(o => o.d)) - today() : 0;
-      rev.replaceChildren(el('p', {}, !seen.length ? '還沒有要複習的題目。做完任何一課的觀念題，題目就會排進來。' : soon <= 0 ? `剛才答錯的 ${due().length} 題，可以馬上再問一次。` : `今天沒有要複習的題目，下一次在 ${soon} 天後。`), el('div', { class: 'btns' }, seen.length && soon <= 0 ? el('button', { type: 'button', class: 'btn', onclick: () => { queue = shuffle(due()); next(); } }, '再問一次') : !seen.length ? el('a', { class: 'btn', href: '#/l/' + (nextLesson() || L[0]).id }, '去上課') : null, el('button', { type: 'button', class: 'btn quiet', onclick: () => { free = true; queue = [any()]; next(); } }, '隨機抽一題')));
+      rev.replaceChildren(el('p', {}, !seen.length ? '還沒有要複習的題目。做完任何一課的觀念題，題目就會排進來。' : soon <= 0 ? `剛才答錯的 ${due().length} 題，可以馬上再問一次。` : `今天沒有要複習的題目，下一次在 ${soon} 天後。`), el('div', { class: 'btns' }, seen.length && soon <= 0 ? el('button', { type: 'button', class: 'btn', onclick: () => { queue = shuffle(due()); next(); } }, '再問一次') : !seen.length ? el('a', { class: 'btn', href: '#/l/' + (resume() || L[0]).id }, '去上課') : null, el('button', { type: 'button', class: 'btn quiet', onclick: () => { free = true; queue = [any()]; next(); } }, '隨機抽一題')));
     }
     const any = () => { const l = L[Math.floor(Math.random() * L.length)]; return l.id + '-q' + Math.floor(Math.random() * l.quiz.length); };
     let unit = 'all', lastC = '';
@@ -184,6 +187,7 @@
       const pool = L.filter(l => unit === 'all' || l.unit === unit).flatMap(l => l.calc.map((_, i) => [l, i])), P = pool.length > 1 ? pool.filter(([l, i]) => l.id + i !== lastC) : pool, [l, i] = P[Math.floor(Math.random() * P.length)];
       lastC = l.id + i;
       cal.replaceChildren(calcCard(l, i, { tag: true, change: stat }), el('div', { class: 'btns' }, el('button', { type: 'button', class: 'btn quiet', onclick: deal }, '換一種題目')));
+      UI.fit(cal);
     }
     const msg = el('p', { class: 'small', 'aria-live': 'polite' }), file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -192,6 +196,7 @@
         const inc = clean(o);
         for (const k in inc.q) if (!db.q[k] || inc.q[k].d > db.q[k].d) db.q[k] = { ...inc.q[k], ok: inc.q[k].ok || !!(db.q[k] || {}).ok }; else db.q[k].ok = db.q[k].ok || inc.q[k].ok;
         for (const k in inc.c) db.c[k] = Math.max(db.c[k] || 0, inc.c[k]);
+        if (!db.last) db.last = inc.last;
         save(); stat(); queue = shuffle(due()); free = false; next(); msg.textContent = '匯入完成，和這台原有的紀錄合併了。';
       } catch (x) { msg.textContent = '這個檔案不是從這裡匯出的紀錄，沒有匯入任何東西。'; }
     } });
@@ -249,6 +254,7 @@
   tb.addEventListener('click', () => { saved = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(TK, saved); } catch (e) { /* 同上 */ } theme(saved); });
 
   $('.skip').addEventListener('click', e => { e.preventDefault(); app.setAttribute('tabindex', '-1'); app.focus(); });
-  let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => { if (cur && cur.redraw) cur.redraw(); }, 150); });
+  let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => { UI.fit(app); if (cur && cur.redraw) cur.redraw(); }, 150); });
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => UI.fit(app)); // 數學字型載入後寬度會變，再量一次
   route();
 })();

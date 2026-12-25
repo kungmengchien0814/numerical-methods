@@ -170,19 +170,22 @@
     const ch = chart('每格一個溫度', 290), cv = el('div', { class: 'scroll' }), out = reads([['q', '算出的熱通量'], ['e', '正確值'], ['d', '差多少']]), msg = el('p', { class: 'say', 'aria-live': 'polite' });
     function draw() {
       if (pick >= N) pick = N - 1;
-      const r = S.rodFvm(N, 1, k2, mode), q = r.q[1], ex = r.exactFlux, Tm = 1 - ex * .5;
-      out.set({ q: num(q, 4), e: num(ex, 4), d: signed((q / ex - 1) * 100) });
+      const r = S.rodFvm(N, 1, k2, mode), q = r.q[1], ex = r.exactFlux, Tm = 1 - ex * .5, gap = Math.abs(r.q[pick] - r.q[pick + 1]);
+      out.set({ q: num(q, 4), e: num(ex, 4), d: Math.abs(q / ex - 1) < 1e-10 ? '0 %' : signed((q / ex - 1) * 100) }); // 小於 1e-10 只是捨入誤差
       ch.set({ x: { label: '位置 x', min: 0, max: 1 }, y: { label: '溫度', min: 0, max: 1 }, refs: [{ x: .5, label: '換材料' }], series: [{ name: '正確解', color: 'ink-2', x: [0, .5, 1], y: [1, Tm, 0] }, { name: '每格的值', color: 'fvm', x: r.x, y: Array.from(r.T), dots: true, step: true }] });
-      const W = 560, s = W / N, H = 150;
+      const W = Math.max(280, Math.min(560, cv.clientWidth || 560)), s = W / N, H = 150, wide = s >= 30; // 照實際寬度畫，手機上的字才不會縮小
+      let xa = Math.max(24, Math.min(W - 24, pick * s)), xb = Math.max(24, Math.min(W - 24, (pick + 1) * s));
+      if (xb - xa < 42) { const c = Math.max(45, Math.min(W - 45, (xa + xb) / 2)); xa = c - 21; xb = c + 21; } // 格子很窄時，兩個數字不要疊在一起
       let g = '';
-      for (let i = 0; i < N; i++) g += `<g data-i="${i}" style="cursor:pointer"><rect x="${i * s + 1}" y="46" width="${s - 2}" height="62" fill="var(--${r.k[i] === 1 ? 'fvm-soft' : 'both-soft'})" stroke="var(--${i === pick ? 'fvm' : 'rule'})" stroke-width="${i === pick ? 3 : 1}"/><circle cx="${(i + .5) * s}" cy="77" r="4" fill="var(--fvm)"/>${N <= 10 ? `<text x="${(i + .5) * s}" y="99" text-anchor="middle">${num(r.T[i], 2)}</text>` : ''}</g>`;
-      for (let i = 0; i <= N; i++) if (N <= 10 || i === pick || i === pick + 1) { const x = Math.max(6, Math.min(W - 6, i * s)), on = i === pick || i === pick + 1; g += `<path d="M${x - 11} 32h16v-5l9 8-9 8v-5h-16z" fill="var(--${on ? 'fvm' : 'ink-2'})" transform="translate(-2 -6)"/>${on ? `<text x="${Math.max(24, Math.min(W - 24, x))}" y="16" text-anchor="middle" style="fill:var(--ink)">${num(r.q[i], 3)}</text>` : ''}`; }
-      cv.innerHTML = `<figure class="chart"><figcaption>點一格看它的帳：左面流進，右面流出</figcaption><svg viewBox="0 0 ${W} ${H}" style="min-width:320px" role="img" aria-label="棒子切成 ${N} 格，選了第 ${pick + 1} 格">${g}<text x="${W * .25}" y="134" text-anchor="middle">材料一　k = 1</text><text x="${W * .75}" y="134" text-anchor="middle">材料二　k = ${k2}</text></svg></figure>`;
-      msg.textContent = `第 ${pick + 1} 格：左面流進 ${num(r.q[pick], 4)}，右面流出 ${num(r.q[pick + 1], 4)}，差 ${num(Math.abs(r.q[pick] - r.q[pick + 1])) === '0.0000' ? '0' : num(Math.abs(r.q[pick] - r.q[pick + 1]))}。` + (mode === 'arithmetic' && k2 !== 1 ? ' 帳是平的，通量卻不對：守恆不等於準確，面上的 k 取錯平均了。' : ' 每一格的帳都平，整根棒子的帳就平。');
+      for (let i = 0; i < N; i++) g += `<g data-i="${i}" style="cursor:pointer"><rect x="${i * s + 1}" y="46" width="${s - 2}" height="62" fill="var(--${r.k[i] === 1 ? 'fvm-soft' : 'both-soft'})" stroke="var(--${i === pick ? 'fvm' : 'rule'})" stroke-width="${i === pick ? 3 : 1}"/><circle cx="${(i + .5) * s}" cy="77" r="4" fill="var(--fvm)"/>${wide ? `<text x="${(i + .5) * s}" y="99" text-anchor="middle">${num(r.T[i], 2)}</text>` : ''}</g>`;
+      for (let i = 0; i <= N; i++) if (wide || i === pick || i === pick + 1) { const x = Math.max(13, Math.min(W - 12, i * s)), on = i === pick || i === pick + 1; g += `<path d="M${x - 11} 32h16v-5l9 8-9 8v-5h-16z" fill="var(--${on ? 'fvm' : 'ink-2'})" transform="translate(-2 -6)"/>${on ? `<text x="${i === pick ? xa : xb}" y="16" text-anchor="middle" style="fill:var(--ink)">${num(r.q[i], 3)}</text>` : ''}`; }
+      cv.innerHTML = `<figure class="chart"><figcaption>點一格看它的帳：左面流進，右面流出</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="棒子切成 ${N} 格，選了第 ${pick + 1} 格">${g}<text x="${W * .25}" y="134" text-anchor="middle">材料一　k = 1</text><text x="${W * .75}" y="134" text-anchor="middle">材料二　k = ${k2}</text></svg></figure>`;
+      msg.textContent = `第 ${pick + 1} 格：左面流進 ${num(r.q[pick], 4)}，右面流出 ${num(r.q[pick + 1], 4)}，差 ${gap < 1e-10 ? '0' : num(gap)}。` + (mode === 'arithmetic' && k2 !== 1 ? ' 帳是平的，通量卻不對：守恆不等於準確，面上的 k 取錯平均了。' : ' 每一格的帳都平，整根棒子的帳就平。');
     }
     cv.addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t) { pick = +t.dataset.i; draw(); } });
     host.append(el('div', { class: 'controls' }, slider('切幾格', { min: 2, max: 20, step: 2, value: N, on: v => { N = v; draw(); } }), slider('材料二的導熱係數 k', { min: 1, max: 50, value: k2, on: v => { k2 = v; draw(); } }), seg('換材料那個面的 k', [['harmonic', '調和平均'], ['arithmetic', '算術平均']], mode, v => { mode = v; draw(); })), out, el('div', { class: 'lab-grid' }, ch, cv), msg);
     draw();
+    return { redraw: draw };
   };
 
   // ---------- 對流擴散 ----------
@@ -214,7 +217,7 @@
       geo = UI.drawCells(cv, st, pick);
       const f = 2 / st.mean(), t = st.wallShear(), b = st.budget(...pick), V = b.source, sum = b.W + b.E + b.S + b.N;
       out.set({ i: st.iters, f: f < 1e4 ? num(f, 2) : '—', w: num(t, 5), g: '1.00000' });
-      const P = v => num(v / V * 100, 1) + ' %';
+      const P = v => num(Math.abs(v / V) < 1e-8 ? 0 : v / V * 100, 1) + ' %'; // 太小的只是捨入誤差
       bud.innerHTML = `<table class="t"><caption class="small" style="text-align:left">選到的格子：左邊數來第 ${pick[0] + 1} 欄、下面數來第 ${pick[1] + 1} 列。以這格的推力為 100 %</caption><tr><th>左面拖住</th><td>${P(b.W)}</td></tr><tr><th>右面拖住</th><td>${P(b.E)}</td></tr><tr><th>下面拖住</th><td>${P(b.S)}</td></tr><tr><th>上面拖住</th><td>${P(b.N)}</td></tr><tr><th>四面合計</th><td><b>${P(sum)}</b></td></tr></table><p class="small">負的表示那一側流得比較快，反過來拉著這格走。</p>`;
       msg.textContent = !st.iters ? '還沒疊代，流速都是 0，牆面沒有剪力，帳完全不平。' : Math.abs(t - 1) < 1e-6 ? '收斂了：每一格的帳都平，所以整個截面的牆面剪力剛好等於壓力推力。格子再粗也一樣。' : `牆面剪力只有推力的 ${num(t * 100, 1)} %，帳還沒平，疊代還不能停。`;
     }
@@ -253,14 +256,16 @@
 
   // ---------- 弱形式：拖節點找最低位能 ----------
   Labs.e1 = function (host) {
-    let n = 4, u, sol, nodes, drag = -1;
-    const f = () => 1, W = 620, H = 330, m = { l: 46, r: 16, t: 16, b: 36 }, top = .16;
+    let n = 4, u, sol, nodes, drag = -1, W = 620, H = 330;
+    const f = () => 1, m = { l: 46, r: 16, t: 16, b: 36 }, top = .16;
     const X = x => m.l + x * (W - m.l - m.r), Y = v => m.t + (1 - v / top) * (H - m.t - m.b);
     const box = el('div', { class: 'chart' }), out = reads([['e', '現在的位能'], ['m', '最低可能'], ['d', '還差']]), msg = el('p', { class: 'say', 'aria-live': 'polite' });
     const relax = () => { let ch = 0; for (let i = 1; i < n; i++) { const hl = nodes[i] - nodes[i - 1], hr = nodes[i + 1] - nodes[i], v = (u[i - 1] / hl + u[i + 1] / hr + sol.load[i]) / (1 / hl + 1 / hr); ch = Math.max(ch, Math.abs(v - u[i])); u[i] = v; } return ch; };
     const lp = loop(() => { const c = relax(); draw(); return c > 1e-6; }, 140);
     function reset() { lp.stop(); nodes = xs(n, 0, 1); sol = S.fem1d(nodes, f); u = nodes.map((_, i) => (i === 0 || i === n ? 0 : .03)); draw(); }
     function draw() {
+      W = Math.max(270, Math.min(620, box.clientWidth || 620)); H = Math.max(230, Math.round(W * 330 / 620)); // 照實際寬度畫，手機上的字和點才夠大
+      const hit = Math.min(22, (W - m.l - m.r) / n / 2);
       const E = S.energy1d(nodes, u, sol.load), E0 = S.energy1d(nodes, Array.from(sol.u), sol.load), P = xs(80, 0, 1);
       out.set({ e: num(E, 5), m: num(E0, 5), d: num(Math.max(0, E - E0), 5) });
       let g = '';
@@ -268,7 +273,7 @@
       g += `<path d="M${P.map(x => X(x) + ' ' + Y(x * (1 - x) / 2)).join('L')}" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
       for (let i = 1; i < n; i++) g += `<path d="M${X(nodes[i - 1])} ${Y(0)}L${X(nodes[i])} ${Y(u[i])}L${X(nodes[i + 1])} ${Y(0)}" fill="var(--fem)" fill-opacity=".09" stroke="var(--fem)" stroke-opacity=".45"/>`;
       g += `<path d="M${nodes.map((x, i) => X(x) + ' ' + Y(u[i])).join('L')}" fill="none" stroke="var(--fem)" stroke-width="3" stroke-linejoin="round"/>`;
-      for (let i = 0; i <= n; i++) g += i === 0 || i === n ? `<circle cx="${X(nodes[i])}" cy="${Y(0)}" r="5" fill="var(--ink-2)"/>` : `<g tabindex="0" role="slider" aria-label="第 ${i} 個節點的值" aria-valuemin="0" aria-valuemax="${top}" aria-valuenow="${u[i].toFixed(4)}" data-n="${i}" style="cursor:ns-resize"><circle cx="${X(nodes[i])}" cy="${Y(u[i])}" r="22" fill="transparent"/><circle cx="${X(nodes[i])}" cy="${Y(u[i])}" r="9" fill="var(--fem)" stroke="var(--sheet-2)" stroke-width="2"/></g>`;
+      for (let i = 0; i <= n; i++) g += i === 0 || i === n ? `<circle cx="${X(nodes[i])}" cy="${Y(0)}" r="5" fill="var(--ink-2)"/>` : `<g tabindex="0" role="slider" aria-label="第 ${i} 個節點的值" aria-valuemin="0" aria-valuemax="${top}" aria-valuenow="${u[i].toFixed(4)}" data-n="${i}" style="cursor:ns-resize"><circle cx="${X(nodes[i])}" cy="${Y(u[i])}" r="${hit}" fill="transparent"/><circle cx="${X(nodes[i])}" cy="${Y(u[i])}" r="9" fill="var(--fem)" stroke="var(--sheet-2)" stroke-width="2"/></g>`;
       g += `<text x="${W - m.r}" y="${H - 8}" text-anchor="end">x</text><text x="${X(.5)}" y="${Y(.125) - 10}" text-anchor="middle">虛線是正確解</text>`;
       const foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.n : null;
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="可以上下拖的節點" style="touch-action:none">${g}</svg>`;
@@ -282,7 +287,7 @@
     box.addEventListener('keydown', ev => { const t = ev.target.closest('[data-n]'), d = { ArrowUp: 1, ArrowDown: -1 }[ev.key]; if (!t || !d) return; ev.preventDefault(); const i = +t.dataset.n; u[i] = Math.max(0, Math.min(top, u[i] + d * (ev.shiftKey ? .01 : .002))); draw(); });
     host.append(el('div', { class: 'controls' }, slider('切成幾個元素', { min: 2, max: 8, value: n, on: v => { n = v; reset(); } }), el('div', { class: 'btns' }, btn('讓每個點自己往低處走', () => lp.start()), btn('重來', reset, true))), out, box, msg);
     reset();
-    return { stop: lp.stop };
+    return { redraw: draw, stop: lp.stop };
   };
 
   // ---------- 組裝 ----------
@@ -297,10 +302,11 @@
       const e = Math.min(step, n);
       for (let k = 0; k < e; k++) { const s = 1 / h[k]; K[k][k] += s; K[k + 1][k + 1] += s; K[k][k + 1] -= s; K[k + 1][k] -= s; F[k] += h[k] / 2; F[k + 1] += h[k] / 2; }
       const cur = step >= 1 && step <= n ? step - 1 : -1, bc = step > n, tot = h.reduce((a, b) => a + b, 0);
+      const W = Math.max(270, Math.min(500, bar.clientWidth || 500)); // 照實際寬度畫，手機上的字才不會縮小
       let x = 14, g = '';
-      h.forEach((L, k) => { const w = L / tot * 470; g += `<line x1="${x}" x2="${x + w}" y1="28" y2="28" stroke="var(--${k === cur ? 'fem' : k < e ? 'ink' : 'rule'})" stroke-width="${k === cur ? 8 : 5}"/><text x="${x + w / 2}" y="58" text-anchor="middle">長 ${L}</text>`; h[k] && (g += `<circle cx="${x}" cy="28" r="9" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="32" text-anchor="middle" style="fill:var(--ink)">${k}</text>`); x += w; });
+      h.forEach((L, k) => { const w = L / tot * (W - 30); g += `<line x1="${x}" x2="${x + w}" y1="28" y2="28" stroke="var(--${k === cur ? 'fem' : k < e ? 'ink' : 'rule'})" stroke-width="${k === cur ? 8 : 5}"/><text x="${x + w / 2}" y="58" text-anchor="middle">長 ${L}</text>`; h[k] && (g += `<circle cx="${x}" cy="28" r="9" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="32" text-anchor="middle" style="fill:var(--ink)">${k}</text>`); x += w; });
       g += `<circle cx="${x}" cy="28" r="9" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/><text x="${x}" y="32" text-anchor="middle" style="fill:var(--ink)">${n}</text>`;
-      bar.innerHTML = `<div class="chart"><svg viewBox="0 0 500 66" style="max-width:560px;min-width:300px" role="img" aria-label="四個元素、五個節點">${g}</svg></div>`;
+      bar.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} 66" style="max-width:560px" role="img" aria-label="四個元素、五個節點">${g}</svg></div>`;
       const hot = (i, j) => cur >= 0 && i >= cur && i <= cur + 1 && j >= cur && j <= cur + 1;
       const off = (i, j) => bc && (i === 0 || i === n || j === 0 || j === n);
       const R = [...Array(n + 1).keys()];
@@ -317,6 +323,7 @@
     }
     host.append(el('div', { class: 'controls' }, seg('元素長度', [['same', '一樣長'], ['mix', '長短不一']], kind, v => { kind = v; step = 0; draw(); }), el('div', { class: 'btns' }, nx, bk)), bar, box, msg);
     draw();
+    return { redraw: draw };
   };
 
   // ---------- 任意形狀 ----------

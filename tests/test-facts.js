@@ -57,7 +57,9 @@ const re = {
   d2: [c => { const [ , cc] = /=(\d+)\$/.exec(c.q), A = +/u\(0\)=(\d+)/.exec(c.q)[1], B = +/u\(1\)=(\d+)/.exec(c.q)[1], r = S.fdm1d(3, () => +cc, A, B); return (r.u || r)[1]; }],
   e1: [c => { const m = /f=(\d+)[\s\S]*長 \$([\d.]+)\$、右邊的長 \$([\d.]+)/.exec(c.q); const a = +m[2], b = +m[3]; return S.fem1d([0, a, a + b], () => +m[1]).load[1]; }, c => { const m = /''=(\d+)[\s\S]*x=([\d.]+)/.exec(c.q); return S.fem1d([0, +m[2], 1], () => +m[1]).u[1]; }],
   g2: [c => { const m = /結果是 \$([\d.]+)\$、\$([\d.]+)\$、\$([\d.]+)/.exec(c.q); return S.gci(1, 2, 4, +m[1], +m[2], +m[3]).p; }],
-  d4: [null, () => fd(3)], v3: [() => fv(2)]
+  d4: [null, () => fd(3)], v3: [() => fv(2)],
+  // 入口段（0.05 Re D）要比管子短很多，層流公式才能用
+  g3: [null, c => { const m = /直徑 \$(\d+)\$ mm、長 \$([\d.]+)\$ m[\s\S]*流速 \$([\d.]+)\$/.exec(c.q), D = +m[1] / 1000, Le = +m[2], V = +m[3], Re = 1000 * V * D / .001; return .05 * Re * D < .2 * Le ? 64 / Re * Le / D * 1000 * V * V / 2 : NaN; }]
 };
 for (const id in re) re[id].forEach((h, i) => { if (!h) return; const g = LESSONS.find(l => l.id === id).calc[i]; for (let k = 0; k < 40; k++) { const c = g(), v = h(c); if (!(Math.abs(v - c.ans) <= 1e-6 * Math.max(1, Math.abs(c.ans)))) { bad.push(`${id} 手算 ${i}：獨立重算 ${v}，題庫 ${c.ans}，${c.q}`); break; } } ok++; });
 // 延伸欄的代號都找得到教材；每份教材都有被用到或列在教材頁

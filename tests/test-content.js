@@ -17,6 +17,8 @@ for (const l of LESSONS) {
   l.calc.forEach((g, i) => { for (let t = 0; t < 300; t++) { const c = g(); nCalc++; if (!Number.isFinite(c.ans) || !(c.rel || c.abs)) { bad.push(l.id + ' 手算 ' + i); break; } if (/NaN|undefined|Infinity/.test(c.q + c.sol)) { bad.push(l.id + ' 手算文字 ' + i); break; } if (t < 20) math(l.id + ' 手算 ' + i, c.q + c.sol); } });
   l.quiz.forEach((q, i) => { nQuiz++; if (q.a.length !== 4 || new Set(q.a).size !== 4 || !q.why) bad.push(l.id + ' 觀念題 ' + i); });
 }
+// 正確選項如果常常是最長的，不讀題也猜得到
+{ const Q = LESSONS.flatMap(l => l.quiz), n = Q.filter(q => q.a[0].length > Math.max(...q.a.slice(1).map(s => s.length))).length; if (n > Q.length * .3) bad.push(`有 ${n}／${Q.length} 題的正確選項單獨最長，太容易猜`); }
 console.log(`${LESSONS.length} 課，數學式 ${nMath} 次，手算 ${nCalc} 次，觀念題 ${nQuiz} 題`);
 console.log(bad.length ? '有問題：\n' + [...new Set(bad)].join('\n') : '全部通過');
 process.exit(bad.length ? 1 : 0);

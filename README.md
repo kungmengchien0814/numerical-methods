@@ -30,7 +30,7 @@ python -m http.server 8960
 | `python/` | 可以單獨執行的程式，只需要 numpy |
 | `vendor/katex/` | 數學式排版（KaTeX，MIT 授權） |
 
-改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
+改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散；四個選項的長度要接近，不然會猜得到（`test-content.js` 會檢查）。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
 
 ## 測試
 
