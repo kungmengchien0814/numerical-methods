@@ -118,10 +118,13 @@
     const row = l => el('a', { href: '#/l/' + l.id, class: 'both' + (isDone(l) ? ' done' : '') }, el('span', { class: 't' }, `${no(l)}　${l.short}`), el('span', { class: 's' }, isDone(l) ? '已完成' : l.sub));
     const both = L.filter(l => l.unit === 'both');
     const col = u => { const ls = L.filter(l => l.unit === u); return el('section', { class: 'unit ' + u }, el('h3', {}, UNITS[u].t), el('p', { class: 'small' }, UNITS[u].d), el('ol', {}, ls.map((l, i) => el('li', {}, el('a', { href: '#/l/' + l.id, html: marker(u, no(l), i, ls.length, isDone(l), l.id === cur) + `<span><span class="t">${l.short}</span><span class="s">${isDone(l) ? '已完成' : l.sub}</span></span>` }))))); };
+    const who = el('dl', { class: 'who' },
+      el('dt', {}, '適合誰'), el('dd', {}, '正在修數值方法、計算流體力學（CFD）或有限元素的人，還有用模擬軟體、想知道它在算什麼的人。這裡只教怎麼解微分方程，沒有求根和內插。'),
+      el('dt', {}, '要先會什麼'), el('dd', {}, '大一微積分和矩陣乘法。學過流體力學更好，沒學過也能看懂大部分。不用會寫程式。'));
     app.replaceChildren(el('div', { class: 'wrap' },
       el('section', { class: 'hero' },
-        el('div', {}, el('h1', { class: 'big' }, el('span', {}, '同一個方形，'), el('span', {}, '三種切法')), el('p', { class: 'lead' }, '有限差分、有限體積、有限元素，可以解同一條方程，差別在怎麼切、怎麼算。15 課從手算開始，每一步都能在網頁上動手試。'), cta),
-        trio),
+        el('div', { class: 'intro' }, el('h1', { class: 'big' }, el('span', {}, '同一個方形，'), el('span', {}, '三種切法')), el('p', { class: 'lead' }, '這是數值方法的互動教材，教你用電腦解微分方程。最常用的三種方法是有限差分、有限體積、有限元素，差在怎麼切、怎麼算。15 課從手算開始，每一步都能動手試。'), cta),
+        trio, who),
       el('section', { class: 'map' },
         el('div', { class: 'map-head' }, el('h2', {}, '15 課'), el('p', { class: 'small', style: 'margin:0' }, started ? `完成 ${done} 課。手算和觀念題都答對，才算完成。` : '照順序學：先共通概念，再差分、體積、元素，最後放在一起比。')),
         el('div', { class: 'row-unit' }, both.slice(0, 1).map(row)),

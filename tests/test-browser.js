@@ -48,6 +48,7 @@ const H = `window.__w=ms=>new Promise(r=>setTimeout(r,ms));window.__b=(s,r)=>[..
     if (part === 'flow') {
       await b.size(1280, 900); await b.go(''); await b.ev(H);
       t('首頁從第 1 課開始', await b.ev(`!!__b('從第 1 課開始')`));
+      t('首頁說明這是什麼、適合誰、要先會什麼', await b.ev(`['數值方法','適合誰','要先會什麼'].every(w=>document.querySelector('.hero').innerText.includes(w))`));
       await b.ev(`__hash('#/l/a1')`);
       let r = await b.ev(`(async()=>{const f=document.querySelector('.calc form'),i=f.querySelector('input'),fb=()=>document.querySelector('.calc .fb').textContent,o=[];i.value='abc';f.requestSubmit();o.push(fb());i.value='9999';f.requestSubmit();o.push(fb());const w=+/=([\\d.]+)/.exec(document.querySelector('.calc annotation').textContent)[1],a=(2/w/56.908-1)*100;i.value=(-a).toFixed(3);f.requestSubmit();o.push(fb());i.value=a.toFixed(3)+' %';f.requestSubmit();o.push(fb());return o})()`);
       t('手算：不是數字、錯、負號、對', /請填一個數字/.test(r[0]) && /還不對/.test(r[1]) && /正負號/.test(r[2]) && /^對了/.test(r[3]), r);
