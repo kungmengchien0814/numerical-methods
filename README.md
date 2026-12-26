@@ -33,6 +33,8 @@ python -m http.server 8960
 
 改課文就改 `js/lessons-*.js`。觀念題的第一個選項是正確答案，顯示時會自動打散；四個選項的長度要接近，不然會猜得到（`test-content.js` 會檢查）。「試試看」每一題的第三項是一鍵設定：`{ 按鈕文字: [[控制項標籤, 值], '要按的按鈕'] }`，標籤要和 `labs.js` 裡的一樣（`test-browser.js labs` 會檢查）。例題寫在 `ex`：`q` 是題目，`steps` 是一步一步的 `[小標, 內容]`；數字要能用求解器重算，並加進 `test-facts.js`。改過 `python/` 之後要執行 `node tools/bundle-python.js`。
 
+顏色：`--fdm`、`--fvm`、`--fem` 只代表三種方法。同一課裡要比較不同做法，用 `--c1`、`--c2`、`--c3`；中央差分固定用 `--c1`（`test-browser.js labs` 會檢查有沒有借用別的方法的顏色）。
+
 改過 `css/` 或 `js/` 之後，把 `index.html` 裡的 `?v=` 都換成新的日期，看過網站的人才不會拿到新舊混在一起的檔案。
 
 ## 測試

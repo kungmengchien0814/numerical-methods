@@ -80,11 +80,11 @@
       const X = xs(80, 0, 2), ln = (a, b) => { const m = (f(b) - f(a)) / (b - a); return X.map(x => f(a) + m * (x - a)); };
       c1.set({ x: { label: 'x', min: 0, max: 2 }, y: { label: 'u', min: 0, max: 1.6 }, series: [
         { name: 'sin x', color: 'ink-2', x: X, y: X.map(f) },
-        { name: '前向割線', color: 'fdm', x: X, y: h > 1e-7 ? ln(x0, x0 + h) : X.map(x => f(1) + F * (x - 1)) },
-        { name: '中央割線', color: 'fem', x: X, y: h > 1e-7 ? ln(x0 - h, x0 + h) : X.map(x => f(1) + C * (x - 1)) },
+        { name: '前向割線', color: 'c2', x: X, y: h > 1e-7 ? ln(x0, x0 + h) : X.map(x => f(1) + F * (x - 1)) },
+        { name: '中央割線', color: 'c1', x: X, y: h > 1e-7 ? ln(x0 - h, x0 + h) : X.map(x => f(1) + C * (x - 1)) },
         { name: '用到的點', color: 'ink', line: false, dots: true, x: [x0 - h, x0, x0 + h], y: [f(x0 - h), f(x0), f(x0 + h)] }] });
       c2.set({ x: { label: '格距 h', short: 'h =', log: true, min: 1e-12, max: 1 }, y: { label: '誤差', log: true, min: 1e-13, max: 1 }, refs: [{ x: h, label: '現在的 h' }], series: [
-        { name: '前向差分', color: 'fdm', x: H, y: Ef }, { name: '中央差分', color: 'fem', x: H, y: Ec }] });
+        { name: '前向差分', color: 'c2', x: H, y: Ef }, { name: '中央差分', color: 'c1', x: H, y: Ec }] });
     }
     host.append(el('div', { class: 'controls' }, slider('格距 h', { min: -12, max: 0, step: .1, value: lg, fmt: v => num(10 ** v), on: v => { lg = v; draw(); } })), out, el('div', { class: 'lab-grid' }, c1, c2));
     draw();
@@ -118,7 +118,7 @@
 
   // ---------- 熱傳導：穩定性 ----------
   Labs.d3 = function (host) {
-    const N = 20;
+    const N = 20, KIND = [[0, '顯式', 'c2'], [.5, 'Crank–Nicolson', 'c1'], [1, '隱式', 'c3']];
     let r = 0.45, th = 0, u, step, init;
     const ch = chart('桿子上的溫度', 300), g = chart('每走一步，各種波變成幾倍', 300), out = reads([['s', '步數'], ['t', '時間 t'], ['m', '最高溫'], ['g', '鋸齒波每步的倍率']]), msg = el('p', { class: 'say', 'aria-live': 'polite' });
     const X = xs(N, 0, 1);
@@ -131,13 +131,13 @@
       const m = Math.max(...u.map(Math.abs)), G = S.heatGrowth(r, th, Math.PI * (N - 1) / N);
       out.set({ s: step, t: num(step * r / N / N, 4), m: num(m, m < 100 ? 3 : 0), g: num(G, 2) });
       const lim = m > 1.3 ? null : 1.1;
-      ch.set({ x: { label: '位置 x', min: 0, max: 1 }, y: { label: '溫度', min: lim ? -.2 : null, max: lim }, series: [{ name: '一開始', color: 'ink-2', x: X, y: Array.from(init), dash: true }, { name: '現在', color: 'fdm', x: X, y: Array.from(u), dots: true }] });
-      const A = xs(60, 0, 180), name = ['顯式', 'Crank–Nicolson', '隱式'];
-      g.set({ x: { label: '波的粗細（0° 平緩，180° 一上一下的鋸齒）', short: '角度', min: 0, max: 180 }, y: { label: '倍率 G', min: Math.min(-1.3, 1 - 4 * r - .1), max: 1.2 }, refs: [{ y: -1, label: '低於 −1 就會爆掉', left: true, below: true }], series: [[0, 'fdm'], [.5, 'fem'], [1, 'fvm']].map(([t, c], i) => ({ name: name[i] + (t === th ? '（現在）' : ''), color: c, x: A, y: A.map(a => S.heatGrowth(r, t, a * Math.PI / 180)), width: t === th ? 3.5 : 1.5 })) });
+      ch.set({ x: { label: '位置 x', min: 0, max: 1 }, y: { label: '溫度', min: lim ? -.2 : null, max: lim }, series: [{ name: '一開始', color: 'ink-2', x: X, y: Array.from(init), dash: true }, { name: '現在', color: KIND.find(k => k[0] === th)[2], x: X, y: Array.from(u), dots: true }] });
+      const A = xs(60, 0, 180);
+      g.set({ x: { label: '波的粗細（0° 平緩，180° 一上一下的鋸齒）', short: '角度', min: 0, max: 180 }, y: { label: '倍率 G', min: Math.min(-1.3, 1 - 4 * r - .1), max: 1.2 }, refs: [{ y: -1, label: '低於 −1 就會爆掉', left: true, below: true }], series: KIND.map(([t, name, color]) => ({ name: name + (t === th ? '（現在）' : ''), color, x: A, y: A.map(a => S.heatGrowth(r, t, a * Math.PI / 180)), width: t === th ? 3.5 : 1.5 })) });
       msg.className = 'say' + (G < -1.0001 ? ' bad' : '');
       msg.textContent = G < -1.0001 ? `鋸齒波每一步放大 ${num(-G, 2)} 倍還會變號，走幾十步就爆掉。` : G < 0 ? '鋸齒波每步都變號，但會慢慢縮小：穩定，不過可能看到短暫的抖動。' : '每種波都只會縮小，不會抖。';
     }
-    host.append(el('div', { class: 'controls' }, seg('時間怎麼走', [['0', '顯式'], ['0.5', 'Crank–Nicolson'], ['1', '隱式']], '0', v => { th = +v; reset(); }), slider('r = αΔt／Δx²', { min: .1, max: 2, step: .05, value: r, fmt: v => v.toFixed(2), on: v => { r = v; reset(); } }), el('div', { class: 'btns' }, run, btn('走一步', () => { lp.stop(); one(); draw(); }, true), btn('重來', () => reset(), true))), out, el('div', { class: 'lab-grid' }, ch, g), msg);
+    host.append(el('div', { class: 'controls' }, seg('時間怎麼走', KIND.map(([t, name]) => [String(t), name]), '0', v => { th = +v; reset(); }), slider('r = αΔt／Δx²', { min: .1, max: 2, step: .05, value: r, fmt: v => v.toFixed(2), on: v => { r = v; reset(); } }), el('div', { class: 'btns' }, run, btn('走一步', () => { lp.stop(); one(); draw(); }, true), btn('重來', () => reset(), true))), out, el('div', { class: 'lab-grid' }, ch, g), msg);
     reset();
     return { stop: lp.stop };
   };
@@ -250,7 +250,7 @@
       const ok = s.iters && !s.diverged;
       out.set({ i: s.iters, m: s.iters ? num(s.massRes) : '—', g: ok ? num(s.gradient() * Re, 2) : '—', u: ok ? num(Math.max(...s.profile(nx - 2)), 3) : '—' });
       const I = hm.map((_, i) => i + 1);
-      c1.set({ x: { label: '疊代次數', min: 0, max: Math.max(150, hm.length) }, y: { label: '殘差', log: true, min: 1e-7, max: Math.max(10, Math.min(1e6, ...[Math.max(1, ...hv.filter(isFinite))])) }, series: [{ name: '質量', color: 'fvm', x: I, y: hm }, { name: '動量', color: 'fdm', x: I, y: hv }] });
+      c1.set({ x: { label: '疊代次數', min: 0, max: Math.max(150, hm.length) }, y: { label: '殘差', log: true, min: 1e-7, max: Math.max(10, Math.min(1e6, ...[Math.max(1, ...hv.filter(isFinite))])) }, series: [{ name: '質量', color: 'c1', x: I, y: hm }, { name: '動量', color: 'c3', x: I, y: hv }] });
       const X = [...Array(nx).keys()].map(i => (i + .5) * s.dx), P = X.map((_, i) => s.pAt(i));
       c2.set({ x: { label: '離入口的距離（幾個板距）', short: 'x =', min: 0, max: L }, y: { label: '平均壓力' }, series: s.diverged ? [{ name: '壓力', color: 'fvm', x: [], y: [] }] : [{ name: '算出的壓力', color: 'fvm', x: X, y: P }, { name: '完全發展的理論斜率', color: 'ink-2', dash: true, x: [0, L], y: [12 / Re * L, 0] }] });
       msg.className = 'say' + (s.diverged ? ' bad' : '');
