@@ -32,7 +32,10 @@ const wig = (N, P) => { const u = Array.from(cd(N, P, 'central')); let s = 0; fo
 t('v2 格子 Pe 1.9 不跳', wig(10, 19), false); t('v2 格子 Pe 2.5 會跳', wig(10, 25), true); t('v2 Pe 50、26 格不跳', wig(26, 50), false);
 const ce = (N, P, k) => { const r = S.convDiff(N, P, k); return Math.max(...r.x.map((x, i) => Math.abs(r.phi[i] - S.convDiffExact(x, P)))); };
 t('v2 Pe 50、25 格中央較差', ce(25, 50, 'central') > ce(25, 50, 'upwind'), true); t('v2 Pe 50、60 格中央較準', ce(60, 50, 'central') < ce(60, 50, 'upwind'), true);
-t('v2 Pe 10 中央剩四分之一', ce(100, 10, 'central') / ce(50, 10, 'central'), .25, .02); t('v2 Pe 10 迎風剩一半', ce(100, 10, 'upwind') / ce(50, 10, 'upwind'), .5, .05);
+t('v2 Pe 10 中央剩四分之一', ce(100, 10, 'central') / ce(50, 10, 'central'), .25, .02); t('v2 Pe 10 一階迎風剩一半', ce(100, 10, 'upwind') / ce(50, 10, 'upwind'), .5, .05);
+t('v2 Pe 10 二階迎風剩四分之一', ce(100, 10, 'upwind2') / ce(50, 10, 'upwind2'), .25, .03); t('v2 Pe 50，10、25、60 格都是二階迎風最準', [10, 25, 60].every(N => ce(N, 50, 'upwind2') < Math.min(ce(N, 50, 'central'), ce(N, 50, 'upwind'))), true);
+{ const q = [10, 25, 60, 100].map(N => ce(N, 50, 'upwind2') / ce(N, 50, 'upwind')); t('v2 格子越細，二階贏一階越多', q.every((v, i) => v < 1 && (!i || v < q[i - 1])), true); }
+t('v2 上游 1、這格和下游都是 0：二階迎風的面上值算過頭', 0 + (0 - 1) / 2, -.5, 1e-12);
 // 第 8 課
 { const s = S.ductFvm(8); S.solveDuct(s, 1e-13); const a = s.budget(0, 0), m = s.budget(3, 3), w = s.budget(0, 3); t('v3 角落的鄰居拉著它', a.E < 0 && a.N < 0, true); t('v3 中間的內側沒有拖力', Math.abs(m.E) + Math.abs(m.N), 0, 1e-10); t('v3 靠牆那面超過 100 %', w.W > w.source, true); }
 // 第 9 課

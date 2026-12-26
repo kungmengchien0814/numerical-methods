@@ -62,7 +62,22 @@ check('FVM 收斂後牆面剪力 = 壓力推力', N.solveDuct(N.ductFvm(12), 1e-
   [0.9998, 0.9987, 0.9921, 0.9524, 0.7143].forEach((v, i) => check('例 5.2 迎風 Pe=25 第 ' + (i + 1) + ' 格', cd(25, 'upwind')[i], v, 6e-4));
   const e = (M, s) => { const r = N.convDiff(M, 10, s); return Math.max(...r.x.map((x, i) => Math.abs(r.phi[i] - N.convDiffExact(x, 10)))); };
   check('中央的階數', N.slope([1 / 40, 1 / 80, 1 / 160], [40, 80, 160].map(M => e(M, 'central'))), 2, 0.15);
-  check('迎風的階數', N.slope([1 / 40, 1 / 80, 1 / 160], [40, 80, 160].map(M => e(M, 'upwind'))), 1, 0.15);
+  check('一階迎風的階數', N.slope([1 / 40, 1 / 80, 1 / 160], [40, 80, 160].map(M => e(M, 'upwind'))), 1, 0.15);
+  check('二階迎風的階數', N.slope([1 / 80, 1 / 160, 1 / 320], [80, 160, 320].map(M => e(M, 'upwind2'))), 2, 0.1);
+  // 穩態、沒有熱源時，每個面的淨流量都要一樣。面上的值照課文的公式另外算一次，不拿求解器裡的係數
+  for (const [k, name, g] of [['central', '中央差分', (w, p, q) => (p + q) / 2], ['upwind', '一階迎風', (w, p) => p], ['upwind2', '二階迎風', (w, p) => p + (p - w) / 2]]) {
+    const M = 12, Pe = 25, p = N.convDiff(M, Pe, k).phi, J = [-2 * M * p[0]];
+    for (let i = 1; i < M; i++) J.push(Pe * (k === 'upwind2' && i === 1 ? 2 * p[0] : g(p[i - 2], p[i - 1], p[i])) - M * (p[i] - p[i - 1]));
+    J.push(Pe * (k === 'central' ? 1 : g(p[M - 2], p[M - 1])) - 2 * M * (1 - p[M - 1]));
+    is(name + '每個面的淨流量都一樣', Math.max(...J) - Math.min(...J) < 1e-11, (Math.max(...J) - Math.min(...J)).toExponential(1));
+  }
+  // 實驗的拉桿能拉到的每一種組合：Pe 1 到 320、5 到 100 格
+  let jump = 0, lose = 0;
+  for (let a = 0; a <= 50; a++) for (let M = 5; M <= 100; M++) {
+    const Pe = +(10 ** (a / 20)).toPrecision(2), E = k => { const r = N.convDiff(M, Pe, k); if (k === 'upwind2' && r.phi.some((v, i) => v < (i ? r.phi[i - 1] : 0) - 1e-12 || v > 1)) jump++; return Math.max(...r.x.map((x, i) => Math.abs(r.phi[i] - N.convDiffExact(x, Pe)))); };
+    if (E('upwind2') > Math.min(E('central'), E('upwind')) * (1 + 1e-9)) lose++;
+  }
+  is('二階迎風在實驗的範圍裡都不會跳', jump === 0, jump + ' 組會跳'); is('二階迎風在實驗的範圍裡都最準', lose === 0, lose + ' 組輸給別人');
 }
 
 // SIMPLE：平板入口段，下游要回到完全發展的理論值

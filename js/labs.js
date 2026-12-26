@@ -190,19 +190,26 @@
 
   // ---------- 對流擴散 ----------
   Labs.v2 = function (host) {
-    let N = 10, lg = 1.7;
+    let N = 10, lg = 1.7, near = false;
     const nice = v => +(10 ** v).toPrecision(2);
-    const ch = chart('中央和迎風，誰比較像正確解', 320), out = reads([['p', '每格的 Pe'], ['c', '中央最大誤差'], ['u', '迎風最大誤差']]), msg = el('p', { class: 'say', 'aria-live': 'polite' });
+    const KIND = [['central', '中央差分', 'c1', 'o'], ['upwind', '一階迎風', 'c2', 'sq'], ['upwind2', '二階迎風', 'c3', 'di']];
+    const ch = chart('三種猜法，誰最像正確解', 320), out = reads([['p', '每格的 Pe'], ...KIND.map(([k, t]) => [k, t + '最大誤差'])]), msg = el('p', { class: 'say', 'aria-live': 'polite' }), show = v => num(v, v < .01 ? 4 : 3);
+    out.classList.add('even');
     function draw() {
-      const Pe = nice(lg), c = S.convDiff(N, Pe, 'central'), u = S.convDiff(N, Pe, 'upwind'), X = xs(240, 0, 1), ex = x => S.convDiffExact(x, Pe);
-      const e = r => Math.max(...r.x.map((x, i) => Math.abs(r.phi[i] - ex(x)))), P = Pe / N;
-      out.set({ p: num(P, 2), c: num(e(c), 3), u: num(e(u), 3) });
-      const lo = Math.min(-.1, ...c.phi), hi = Math.max(1.1, ...c.phi);
-      ch.set({ x: { label: '位置 x（流動方向往右）', short: 'x =', min: 0, max: 1 }, y: { label: 'φ', min: Math.max(lo - .05, -1.6), max: Math.min(hi + .05, 1.6) }, series: [{ name: '正確解', color: 'ink-2', x: X, y: X.map(ex) }, { name: '中央差分', color: 'fdm', x: c.x, y: Array.from(c.phi), dots: true }, { name: '一階迎風', color: 'fvm', x: u.x, y: Array.from(u.phi), dots: true }] });
+      const Pe = nice(lg), P = Pe / N, x0 = near ? .7 : 0, X = xs(240, x0, 1), n = N * (1 - x0), e = {};
+      const series = KIND.map(([k, name, color, mark]) => {
+        const r = S.convDiff(N, Pe, k), y = Array.from(r.phi);
+        e[k] = Math.max(...y.map((v, i) => Math.abs(v - S.convDiffExact(r.x[i], Pe))));
+        return { name, color, mark, dots: true, r: n > 45 ? 2.2 : n > 22 ? 3 : 4, x: r.x, y };
+      });
+      out.set({ p: num(P, 2), central: show(e.central), upwind: show(e.upwind), upwind2: show(e.upwind2) });
+      const lo = Math.min(-.1, ...series[0].y) - .05, hi = Math.max(1.1, ...series[0].y) + .05;
+      ch.set({ x: { label: '位置 x（流動方向往右）', short: 'x =', min: x0, max: 1 }, y: { label: 'φ', min: Math.max(lo, near ? -.25 : -1.6), max: Math.min(hi, near ? 1.1 : 1.6) }, series: [{ name: '正確解', color: 'ink-2', x: X, y: X.map(x => S.convDiffExact(x, Pe)) }, ...series] });
       msg.className = 'say' + (P > 2 ? ' bad' : '');
-      msg.textContent = P > 2 ? `每格的 Pe 是 ${num(P, 1)}，超過 2：中央差分開始上下跳，跑出不該有的值。迎風不會跳，但把陡的地方抹平了。` : `每格的 Pe 是 ${num(P, 2)}，沒有超過 2：中央差分不會跳。${e(c) < e(u) ? '現在它比迎風準。' : '但陡的地方還沒抓好，誤差仍然比迎風大，再切細一點。'}`;
+      msg.textContent = P > 2 ? `每格的 Pe 是 ${num(P, 1)}，超過 2：中央差分開始上下跳，跑出不該有的值。兩種迎風都不會跳，但把陡的地方抹平了，二階抹得比較少。`
+        : `每格的 Pe 是 ${num(P, 2)}，沒有超過 2：中央差分不會跳。${e.central < e.upwind ? '現在它比一階迎風準' : '但陡的地方還沒抓好，誤差仍然比一階迎風大'}${e.upwind2 <= Math.min(e.central, e.upwind) ? '，二階迎風最準。' : '。'}`;
     }
-    host.append(el('div', { class: 'controls' }, slider('整段的 Pe = ρuL／Γ', { min: 0, max: 2.5, step: .05, value: lg, fmt: v => String(nice(v)), on: v => { lg = v; draw(); } }), slider('切幾格', { min: 5, max: 100, value: N, on: v => { N = v; draw(); } })), out, ch, msg);
+    host.append(el('div', { class: 'controls' }, slider('整段的 Pe = ρuL／Γ', { min: 0, max: 2.5, step: .05, value: lg, fmt: v => String(nice(v)), on: v => { lg = v; draw(); } }), slider('切幾格', { min: 5, max: 100, value: N, on: v => { N = v; draw(); } }), seg('看哪裡', [['all', '整段'], ['out', '放大出口']], 'all', v => { near = v === 'out'; draw(); })), out, ch, msg);
     draw();
   };
 

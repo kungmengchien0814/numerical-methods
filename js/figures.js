@@ -48,10 +48,14 @@
       + arrow(95, 66, 145, 66, FVM, 3) + arrow(195, 66, 245, 66, FVM, 3) + mix(120, 30, 'q', 'w', '流進') + mix(220, 30, 'q', 'e', '流出') + size(170, 270, 150, 'Δx'), '大寫的 W、P、E 是格子中心，小寫的 w、e 是格子之間的面。$q_e$ 是 P 格流出的，也是 E 格流進的，兩格共用。');
   }
 
-  // 第 7 課：面上的值怎麼猜
-  FIG.face = fig(206, 'P、E 兩格相鄰，流動往右。面上的值，中央差分取兩邊平均，一階迎風直接用上游 P 的值。', arrow(34, 22, 104, 22, INK, 2.5) + t(114, 27, '流動方向', 'start') + line(30, 176, 310, 176, INK2) + line(170, 44, 170, 176, INK2, 'stroke-dasharray="5 4"')
-    + line(100, 142, 240, 66, FDM, 'stroke-width="2.5"') + line(100, 142, 170, 142, FVM, 'stroke-width="2.5"') + dot(100, 142, 5, INK) + dot(240, 66, 5, INK) + m(78, 140, 'ϕ', 'P') + m(262, 64, 'ϕ', 'E')
-    + dot(170, 104, 7, FDM) + `<rect x="163.5" y="135.5" width="13" height="13" fill="${FVM}"/>` + t(186, 118, '中央：兩邊平均', 'start') + t(186, 147, '迎風：上游的值', 'start') + t(100, 196, '格子 P', 'middle', 's') + t(170, 196, '面 e', 'middle', 's') + t(240, 196, '格子 E', 'middle', 's'), '$\\phi_e$ 在面上，沒有存起來，只能猜。圓點是中央差分的猜法，方塊是一階迎風的猜法。');
+  // 第 7 課：面上的值怎麼猜。三種記號和顏色跟實驗裡的一樣
+  const C1 = 'var(--c1)', C2 = 'var(--c2)', C3 = 'var(--c3)', sq = (x, y, r, c) => `<rect x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${2 * r}" height="${2 * r}" fill="${c}"/>`, di = (x, y, r, c) => `<path d="M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z" fill="${c}"/>`;
+  {
+    const W = 56, P = 140, e = 182, E = 224, y = { W: 172, P: 136, E: 44 }, at = (x, k, a, dx, dy) => dot(x, y[k], 5, INK) + m(x + dx, y[k] + dy, 'ϕ', k, a), wall = [14, 98, 266].map(x => line(x, 178, x, 190, INK2)).join('');
+    FIG.face = fig(214, 'W、P、E 三格排成一排，流動往右。P 和 E 中間的面 e 上，中央差分取 P 和 E 的平均，一階迎風直接用上游 P 的值，二階迎風順著 W 到 P 的斜率往前推。', arrow(34, 22, 104, 22, INK, 2.5) + t(114, 27, '流動方向', 'start') + line(14, 184, 266, 184, INK2) + wall + line(e, 44, e, 190, INK2, 'stroke-dasharray="5 4"')
+      + line(P, y.P, E, y.E, C1, 'stroke-width="2.5"') + line(P, y.P, e, y.P, C2, 'stroke-width="2.5"') + line(W, y.W, e, 118, C3, 'stroke-width="2.5"') + at(W, 'W', 'end', -12, 3) + at(P, 'P', 'end', -8, -9) + at(E, 'E', 'start', 12, 3)
+      + dot(e, 90, 7, C1) + sq(e, y.P, 6.5, C2) + di(e, 118, 9, C3) + t(e + 16, 95, '中央：兩邊平均', 'start') + t(e + 16, 122, '二階迎風：順著斜率', 'start') + t(e + 16, 141, '一階迎風：上游的值', 'start') + t(W, 206, '格子 W', 'middle', 's') + t(P, 206, '格子 P', 'middle', 's') + t(e, 206, '面 e', 'middle', 's') + t(E, 206, '格子 E', 'middle', 's'), '$\\phi_W$、$\\phi_P$、$\\phi_E$ 在格子中心，有存起來。$\\phi_e$ 在面上，沒有存，只能猜。');
+  }
 
   // 第 9 課：交錯網格
   {
@@ -112,8 +116,8 @@
   // 第 7 課：左鄰居 0、右鄰居 1，中間猜多少。正確解 (e^(4s) − 1)/(e^8 − 1)，s 是離左鄰居幾格
   {
     const X = s => 60 + 110 * s, Y = v => 112 - 80 * v, ex = Array.from({ length: 41 }, (_, i) => [X(i / 20), Y((Math.exp(i / 5) - 1) / (Math.exp(8) - 1))]), key = (y, mark, s) => mark + t(62, y + 5, s, 'start');
-    FIG.guess = fig(176, '左鄰居是 0、右鄰居是 1。中央差分猜負 0.5，一階迎風猜 0.167，正確是 0.018。', line(40, 112, 300, 112, GRID) + path([[X(0), Y(0)], [X(1), Y(-.5)], [X(2), Y(1)]], FDM, DASH) + path([[X(0), Y(0)], [X(1), Y(1 / 6)], [X(2), Y(1)]], FVM, DASH) + path(ex, INK) + dot(X(0), Y(0), 5, INK) + dot(X(2), Y(1), 5, INK) + dot(X(1), Y(-.5), 6, FDM) + `<rect x="${X(1) - 6}" y="${(Y(1 / 6) - 6).toFixed(1)}" width="12" height="12" fill="${FVM}"/>`
-      + key(18, line(36, 18, 54, 18, INK, 'stroke-width="2"'), '正確 0.018') + key(40, `<rect x="39" y="34" width="12" height="12" fill="${FVM}"/>`, '迎風 0.167') + key(62, dot(45, 62, 6, FDM), '中央 −0.5') + t(60, 134, '左鄰居', 'middle', 's') + t(170, 172, '這一格', 'middle', 's') + t(280, 134, '右鄰居', 'middle', 's'), '實線是正確解。中央差分跑到負的，迎風太高。');
+    FIG.guess = fig(176, '左鄰居是 0、右鄰居是 1。中央差分猜負 0.5，一階迎風猜 0.167，正確是 0.018。', line(40, 112, 300, 112, GRID) + path([[X(0), Y(0)], [X(1), Y(-.5)], [X(2), Y(1)]], C1, DASH) + path([[X(0), Y(0)], [X(1), Y(1 / 6)], [X(2), Y(1)]], C2, DASH) + path(ex, INK) + dot(X(0), Y(0), 5, INK) + dot(X(2), Y(1), 5, INK) + dot(X(1), Y(-.5), 6, C1) + sq(X(1), Y(1 / 6), 6, C2)
+      + key(18, line(36, 18, 54, 18, INK, 'stroke-width="2"'), '正確 0.018') + key(40, sq(45, 40, 6, C2), '一階迎風 0.167') + key(62, dot(45, 62, 6, C1), '中央 −0.5') + t(60, 134, '左鄰居', 'middle', 's') + t(170, 172, '這一格', 'middle', 's') + t(280, 134, '右鄰居', 'middle', 's'), '實線是正確解。中央差分跑到負的，一階迎風太高。');
   }
 
   // 第 9 課：三格的管子

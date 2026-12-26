@@ -185,23 +185,30 @@
 
   // 對流擴散：流速由左往右，φ(0) = 0、φ(1) = 1；Pe = ρuL/Γ
   // 每格的帳：東面流出 [F·φe − De(φE − φP)] = 西面流入 [F·φw − Dw(φP − φW)]
+  // scheme：central 中央差分、upwind 一階迎風、upwind2 二階迎風
   function convDiff(N, Pe, scheme) {
     const F = Pe, D = N;           // F = ρu、D = Γ/Δx（取 Γ = 1、L = 1）
-    const a = new Float64Array(N), b = new Float64Array(N), c = new Float64Array(N), d = new Float64Array(N);
-    const up = scheme === 'upwind';
+    const [e, a, b, c, d, phi] = Array.from({ length: 6 }, () => new Float64Array(N)); // 第 i 列：φ(i−2)、φ(i−1)、φ(i)、φ(i+1) 的係數，右邊，答案
+    // 第 k 個面夾在格子 k−1 和 k 中間。面上的值怎麼猜：[φ(k−2), φ(k−1), φ(k), 常數] 的權重
+    const face = k => {
+      if (k === 0) return [0, 0, 0, 0];                                             // 入口：邊界值 0
+      if (scheme === 'upwind') return [0, 1, 0, 0];                                 // 直接用上游那格
+      if (scheme === 'upwind2') return k === 1 ? [0, 2, 0, 0] : [-0.5, 1.5, 0, 0];  // 順著上游的斜率外推；第一格的上游是入口，只隔半格
+      return k === N ? [0, 0, 0, 1] : [0, 0.5, 0.5, 0];                             // 兩格平均；出口是邊界值 1
+    };
     for (let i = 0; i < N; i++) {
-      const first = i === 0, last = i === N - 1;
-      const Dw = first ? 2 * D : D, De = last ? 2 * D : D;   // 邊界到格子中心只有半格
-      // 東面的 φe：迎風取自己這格；中央取兩格平均；出口邊界面用邊界值（迎風仍取自己）
-      const eP = up ? 1 : (last ? 0 : 0.5), eE = up ? 0 : (last ? 1 : 0.5);
-      // 西面的 φw：迎風取上游那格；中央取兩格平均；入口邊界面用邊界值
-      const wW = first ? 1 : (up ? 1 : 0.5), wP = first ? 0 : (up ? 0 : 0.5);
-      b[i] = F * eP + De - F * wP + Dw;
-      const aE = De - F * eE, aW = Dw + F * wW;
-      if (first) d[i] += aW * 0; else a[i] = -aW;
-      if (last) d[i] += aE * 1; else c[i] = -aE;
+      const E = face(i + 1), W = face(i), last = i === N - 1, Dw = i ? D : 2 * D, De = last ? 2 * D : D; // 邊界到格子中心只有半格
+      e[i] = -F * W[0];
+      a[i] = F * (E[0] - W[1]) - (i ? Dw : 0);
+      b[i] = F * (E[1] - W[2]) + Dw + De;
+      c[i] = F * E[2] - (last ? 0 : De);
+      d[i] = F * (W[3] - E[3]) + (last ? De : 0);
     }
-    const phi = thomas(a, b, c, d);
+    for (let i = 1; i < N; i++) {   // 由上往下消去，再由下往上代回
+      if (e[i]) { const m = e[i] / b[i - 2]; a[i] -= m * c[i - 2]; d[i] -= m * d[i - 2]; }
+      const m = a[i] / b[i - 1]; b[i] -= m * c[i - 1]; d[i] -= m * d[i - 1];
+    }
+    for (let i = N - 1; i >= 0; i--) phi[i] = (d[i] - (i < N - 1 ? c[i] * phi[i + 1] : 0)) / b[i];
     return { x: Array.from({ length: N }, (_, i) => (i + 0.5) / N), phi, cellPe: Pe / N };
   }
   function convDiffExact(x, Pe) {

@@ -12,6 +12,7 @@
   --fvm: #d65a12;
   --fem: #b0307f;
   --both: #17342c;
+  --c1: #8b52c9; --c2: #87660c; --c3: #0c9180; /* 同一課裡比較不同做法用的，和三個方法的顏色分開 */
   --fdm-soft: #e4ecfa;
   --fvm-soft: #fbe9de;
   --fem-soft: #f8e3ef;
@@ -38,6 +39,7 @@
   --fvm: #e0702c;
   --fem: #d45fae;
   --both: #eaf2e6;
+  --c1: #ad81fe; --c2: #a5931b; --c3: #23b79a;
   --fdm-soft: #1c3a4c;
   --fvm-soft: #3d3626;
   --fem-soft: #3a3340;
@@ -215,6 +217,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 28px; margi
 .btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .btns .btn { padding: 7px 16px; font-size: .95rem; }
 .reads { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 4px 0 14px; }
+.reads.even { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.6rem, max-content)); }
 .reads div { line-height: 1.4; }
 .reads dt, .reads .k { font-size: .87rem; color: var(--ink-2); }
 .reads .v { font-size: 1.32rem; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -241,6 +244,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 28px; margi
 .legend i { display: inline-block; width: 20px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; }
 .legend i.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; vertical-align: 0; }
 .legend i.dash { border-top-style: dashed; border-top-width: 2px; }
+.legend svg { display: inline-block; width: 24px; height: 12px; vertical-align: -1px; margin-right: 6px; overflow: visible; }
 .tip { position: absolute; pointer-events: none; background: var(--btn); color: var(--btn-ink); border-radius: 6px; padding: 6px 11px; font-size: .84rem; line-height: 1.55; white-space: nowrap; z-index: 5; font-variant-numeric: tabular-nums; }
 details.tbl { margin-top: 4px; font-size: .86rem; }
 details.tbl summary { cursor: pointer; color: var(--ink-2); }

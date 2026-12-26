@@ -97,6 +97,7 @@
     fig.append(cap, leg, box, tbl); box.append(tip);
     let o = null, svg = null, geo = null;
     const H = height || 270;
+    const mk = (k, x, y, r, a) => k === 'sq' ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" ${a}/>` : k === 'di' ? `<path d="M${x} ${y - r * 1.45}L${x + r * 1.45} ${y}L${x} ${y + r * 1.45}L${x - r * 1.45} ${y}Z" ${a}/>` : `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`; // 記號：圓、方 sq、菱形 di
 
     function draw() {
       if (!o) return;
@@ -142,16 +143,19 @@
           }
           g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${s.width || 2}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="6 5"' : ''} clip-path="url(#${clip})"/>`;
         }
-        if (s.dots) for (let i = 0; i < s.x.length; i++) { const v = s.y[i]; if (isFinite(v) && (!ly || v > 0) && v >= y0 && v <= y1) g += `<circle cx="${X(s.x[i])}" cy="${Y(v)}" r="${s.r || 4}" fill="${c}" stroke="var(--sheet-2)" stroke-width="${s.x.length > 45 ? 0 : 1.5}"/>`; }
+        if (s.dots) {
+          const on = [...s.x.keys()].filter(i => s.x[i] >= x0 && s.x[i] <= x1), ring = on.length > 45 ? 0 : 1.5;
+          for (const i of on) { const v = s.y[i]; if (isFinite(v) && (!ly || v > 0) && v >= y0 && v <= y1) g += mk(s.mark, X(s.x[i]), Y(v), s.r || 4, `fill="${c}" stroke="var(--sheet-2)" stroke-width="${ring}"`); }
+        }
       }
-      const html = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(cap.textContent)}"><defs><clipPath id="${clip}"><rect x="${m.l}" y="${m.t - 6}" width="${w}" height="${h + 12}"/></clipPath></defs>${g}<line class="hair" y1="${m.t}" y2="${m.t + h}" stroke="var(--ink-2)" visibility="hidden"/></svg>`;
+      const html = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(cap.textContent)}"><defs><clipPath id="${clip}"><rect x="${m.l}" y="${m.t - 2}" width="${w}" height="${h + 3}"/></clipPath></defs>${g}<line class="hair" y1="${m.t}" y2="${m.t + h}" stroke="var(--ink-2)" visibility="hidden"/></svg>`;
       if (svg) svg.remove();
       box.insertAdjacentHTML('afterbegin', html);
       svg = box.querySelector('svg');
-      geo = { X, Y: Yc, S, m, w, W, h };
+      geo = { X, Y: Yc, S, m, w, W, h, x0, x1 };
       const many = o.series.length > 1;
       leg.hidden = !many;
-      leg.innerHTML = many ? o.series.map(s => `<span><i class="${s.line === false ? 'dot' : s.dash ? 'dash' : ''}" style="${s.line === false ? 'background' : 'border-color'}:var(--${s.color})"></i>${esc(s.name)}</span>`).join('') : '';
+      leg.innerHTML = many ? o.series.map(s => s.mark ? `<span><svg viewBox="0 0 24 12" aria-hidden="true"><line x1="0" x2="24" y1="6" y2="6" stroke="var(--${s.color})" stroke-width="2.5"/>${mk(s.mark, 12, 6, 4, `fill="var(--${s.color})"`)}</svg>${esc(s.name)}</span>` : `<span><i class="${s.line === false ? 'dot' : s.dash ? 'dash' : ''}" style="${s.line === false ? 'background' : 'border-color'}:var(--${s.color})"></i>${esc(s.name)}</span>`).join('') : '';
       if (tbl.open) table();
     }
     const clip = 'c' + Math.random().toString(36).slice(2, 9);
@@ -170,7 +174,7 @@
       const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * geo.W;
       if (px < geo.m.l - 4 || px > geo.m.l + geo.w + 4) return hide();
       let best = null, bd = 1e9;
-      for (const s of geo.S) for (let i = 0; i < s.x.length; i++) { const d = Math.abs(geo.X(s.x[i]) - px); if (d < bd && isFinite(s.y[i])) { bd = d; best = s.x[i]; } }
+      for (const s of geo.S) for (let i = 0; i < s.x.length; i++) { const d = Math.abs(geo.X(s.x[i]) - px); if (d < bd && isFinite(s.y[i]) && s.x[i] >= geo.x0 && s.x[i] <= geo.x1) { bd = d; best = s.x[i]; } }
       if (best == null) return hide();
       const rows = geo.S.map(s => { let k = -1, kd = Infinity; for (let i = 0; i < s.x.length; i++) { const d = Math.abs(geo.X(s.x[i]) - geo.X(best)); if (d < kd) { kd = d; k = i; } } return kd < 6 ? `${esc(s.name)}　${UI.num(s.y[k])}` : null; }).filter(Boolean);
       tip.innerHTML = `${esc(o.x.short || o.x.label)} ${UI.num(best)}<br>${rows.join('<br>')}`;
