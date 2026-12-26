@@ -272,7 +272,12 @@
   // ---------- 數學式：$…$ 行內、$$…$$ 獨立一行 ----------
   UI.math = function (s) {
     const r = (t, d) => window.katex.renderToString(t, { displayMode: d, throwOnError: false, strict: false });
-    s = s.replace(/(\d) (?=(%|度|秒|mm|m\/s|m²|Pa|kW|W\/|kg\/|m[，。、；：])(?![a-z]))/g, '$1\u00a0'); // 數字和單位不要拆到兩行
-    return s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => `<div class="eq">${r(t, true)}</div>`).replace(/\$([^$\n]+?)\$([，。、；：）」？！,.;:)?!]*)/g, (_, t, p) => t.length + p.length < 34 ? `<span class="nb">${r(t, false)}${p}</span>` : r(t, false) + p); // 標點不要掉到下一行開頭
+    s = s.replace(/(\d) (?=(%|度|秒|mm|m\/s|m²|Pa|kW|W\/|kg\/|m[，。、；：])(?![a-z]))/g, '$1\u00a0') // 數字和單位不要拆到兩行
+      .replace(/([一-龥]{3}[。？！：；」）]*)(?=<\/(?:p|li|figcaption)>|$)/g, '<span class="nb">$1</span>'); // 段落最後三個字綁在一起，不要只剩一個字掉到最後一行
+    return s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => `<div class="eq">${r(t, true)}</div>`)
+      .replace(/\$([^$\n]+?)\$( (?:%|度|秒|[a-zA-Zμ°][\w²³·/()μ°]*))?([，。、；：）」？！,.;:)?!]*)/g, (_, t, u = '', p) => { // 標點和單位（例如 $\rho=1000$ kg/m³）跟著式子，不要掉到下一行
+        const nb = (t, p) => t.length + p.length < 34 ? `<span class="nb">${r(t, false)}${p}</span>` : r(t, false) + p;
+        return u && !/\d$/.test(t) ? nb(t, '') + u + p : nb(t, u + p);
+      });
   };
 })();

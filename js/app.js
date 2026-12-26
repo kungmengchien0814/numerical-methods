@@ -175,7 +175,7 @@
     part('say', '說給別人聽', el('p', {}, '不看上面的內容，用一分鐘回答這個問題。講得出來才是真的懂。'), el('div', { class: 'note ' + l.unit }, el('p', {}, el('b', {}, l.say.q))), el('details', { class: 'more' }, el('summary', {}, '講完了，對一下重點'), el('ul', {}, l.say.pts.map(p => el('li', {}, p)))));
     part('more', '延伸', el('ul', { class: 'prose-ul' }, l.read.map(([k, t]) => { const r = RES[k]; return el('li', {}, r.url ? el('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.t) : el('span', {}, `《${r.t}》`), `：${t}`); })), el('h3', {}, '這一課的名詞'), el('dl', { class: 'terms' }, l.terms.map(termRow)));
     main.append(el('nav', { class: 'pager', 'aria-label': '上一課與下一課' }, n > 1 ? el('a', { href: '#/l/' + L[n - 2].id }, `上一課：${L[n - 2].short}`) : el('a', { href: '#/' }, '回課程地圖'), L[n] ? el('a', { href: '#/l/' + L[n].id }, `下一課：${L[n].short}`) : el('a', { href: '#/' }, '回課程地圖')));
-    const side = el('nav', { class: 'side', 'aria-label': '這一課的段落' }, el('ul', {}, sec.map(([id, t]) => el('li', {}, el('a', { href: `#/l/${l.id}/${id}` }, id === 'lab' ? '實驗' : t)))));
+    const side = el('nav', { class: 'side', 'aria-label': '這一課的段落' }, el('ul', {}, sec.map(([id, t]) => el('li', {}, el('a', { href: `#/l/${l.id}/${id}`, onclick: () => document.getElementById('s-' + id).scrollIntoView() }, id === 'lab' ? '實驗' : t)))));
     app.replaceChildren(el('div', { class: 'wrap' }, el('article', { class: 'lesson ' + l.unit }, side, main)));
     upd(); UI.fit(app);
     if (host) lab = window.Labs[l.lab](host);
@@ -242,6 +242,18 @@
 
   // ---------- 換頁 ----------
   let cur = null, at = '';
+  // 段落捷徑標出現在讀到哪一段；窄螢幕那一排會自己捲到看得見的位置
+  let tick = 0;
+  function where() {
+    tick = 0;
+    const ul = app.querySelector('.side ul'); if (!ul) return;
+    const A = [...ul.querySelectorAll('a')], line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 24, end = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const k = end ? A.length - 1 : [...app.querySelectorAll('section.part')].filter(s => s.getBoundingClientRect().top <= line).length - 1;
+    if (A[k] && A[k].hasAttribute('aria-current')) return;
+    A.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'));
+    ul.scrollLeft = A[k] ? A[k].offsetLeft - (ul.clientWidth - A[k].offsetWidth) / 2 : 0;
+  }
+  addEventListener('scroll', () => { tick = tick || requestAnimationFrame(where); }, { passive: true });
   function route() {
     const p = location.hash.replace(/^#\/?/, '').split('/'), key = p[0] === 'l' ? 'l/' + p[1] : p[0] || '';
     const jump = () => { const s = p[0] === 'l' && p[2] && document.getElementById('s-' + p[2]); if (s) s.scrollIntoView(); return !!s; };
@@ -254,7 +266,7 @@
     document.querySelectorAll('nav.main a').forEach(a => a.dataset.p === page[0] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     cur = (l ? lesson(l) : page[0] === 'practice' ? practice() : page[0] === 'resources' ? resources() : page[0] === 'terms' ? terms() : home()) || null;
     if (!jump()) { scrollTo(0, 0); const h = app.querySelector('h1[tabindex]'); if (h && route.ran) h.focus({ preventScroll: true }); }
-    route.ran = true;
+    route.ran = true; where();
   }
   addEventListener('hashchange', route);
 
